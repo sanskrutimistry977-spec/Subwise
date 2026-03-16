@@ -1,0 +1,262 @@
+<link rel="stylesheet" href="/css/subscription-detail.css">
+
+<div class="detail-page">
+
+  <!-- Back nav -->
+  <a href="/subscriptions" class="back-link">
+    <i class="fas fa-arrow-left"></i> Back to Subscriptions
+  </a>
+
+  <!-- Header Card -->
+  <div class="detail-hero">
+    <div class="detail-hero-left">
+      <div class="detail-avatar">
+        <span><%= subscription.serviceName.charAt(0).toUpperCase() %></span>
+      </div>
+      <div class="detail-hero-info">
+        <h1><%= subscription.serviceName %></h1>
+        <p class="detail-plan"><%= subscription.planName %> &middot; <%= subscription.category %></p>
+        <span class="detail-status-badge status-<%= subscription.status.toLowerCase() %>">
+          <i class="fas fa-circle"></i> <%= subscription.status %>
+        </span>
+      </div>
+    </div>
+    <div class="detail-hero-right">
+      <div class="detail-cost">
+        <span class="cost-amount">₹<%= subscription.cost %></span>
+        <span class="cost-cycle">/ <%= subscription.billingCycle %></span>
+      </div>
+      <div class="detail-actions">
+        <a href="/subscriptions/<%= subscription._id %>/edit" class="btn-outline btn-sm">
+          <i class="fas fa-edit"></i> Edit
+        </a>
+        <button class="btn-danger btn-sm" onclick="confirmDelete('<%= subscription._id %>')">
+          <i class="fas fa-trash"></i> Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="detail-stats">
+    <div class="detail-stat">
+      <i class="fas fa-calendar-alt"></i>
+      <div>
+        <p>Start Date</p>
+        <h4><%= new Date(subscription.startDate).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) %></h4>
+      </div>
+    </div>
+    <div class="detail-stat">
+      <i class="fas fa-clock" style="color:<%= daysUntil <= 3 ? '#ef4444' : daysUntil <= 7 ? '#f59e0b' : '#10b981' %>"></i>
+      <div>
+        <p>Next Billing</p>
+        <h4 style="color:<%= daysUntil <= 3 ? '#ef4444' : daysUntil <= 7 ? '#f59e0b' : 'inherit' %>">
+          <%= new Date(subscription.nextBillingDate).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) %>
+          <small>(<%= daysUntil %> day<%= daysUntil !== 1 ? 's' : '' %>)</small>
+        </h4>
+      </div>
+    </div>
+    <div class="detail-stat">
+      <i class="fas fa-rupee-sign"></i>
+      <div>
+        <p>Monthly Cost</p>
+        <h4>₹<%= monthlyCost %></h4>
+      </div>
+    </div>
+    <div class="detail-stat">
+      <i class="fas fa-rupee-sign"></i>
+      <div>
+        <p>Yearly Cost</p>
+        <h4>₹<%= yearlyCost %></h4>
+      </div>
+    </div>
+    <div class="detail-stat">
+      <i class="fas fa-calendar-check"></i>
+      <div>
+        <p>Active Since</p>
+        <h4><%= activeSinceDays %> days</h4>
+      </div>
+    </div>
+    <div class="detail-stat">
+      <i class="fas fa-heartbeat"></i>
+      <div>
+        <p>Health Score</p>
+        <h4 class="health-<%= healthLevel %>"><%= subscription.healthScore %>%</h4>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+
+    <!-- Health Score Card -->
+    <div class="detail-card">
+      <h2><i class="fas fa-heartbeat"></i> Health Score</h2>
+      <div class="health-display">
+        <div class="health-ring health-ring--<%= healthLevel %>">
+          <span><%= subscription.healthScore %></span>
+        </div>
+        <div class="health-info">
+          <p class="health-label health-<%= healthLevel %>"><%= healthLabel %></p>
+          <p class="health-sub">Based on usage frequency and cost</p>
+          <div class="health-bars">
+            <div class="health-bar-row">
+              <span>Usage</span>
+              <div class="health-bar-track">
+                <div class="health-bar-fill" style="width:<%= subscription.usageFrequency %>%"></div>
+              </div>
+              <span><%= subscription.usageFrequency %>%</span>
+            </div>
+          </div>
+          <button class="btn-log-usage" onclick="logUsage('<%= subscription._id %>', this)">
+            <i class="fas fa-check-circle"></i> Mark Used Today
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Renewal Countdown Card -->
+    <div class="detail-card">
+      <h2><i class="fas fa-clock"></i> Renewal Timeline</h2>
+      <div class="renewal-countdown">
+        <div class="countdown-number countdown-<%= daysUntil <= 3 ? 'urgent' : daysUntil <= 7 ? 'soon' : 'ok' %>">
+          <%= daysUntil %>
+        </div>
+        <p class="countdown-label">days until renewal</p>
+        <div class="renewal-track">
+          <div class="renewal-fill" style="width:<%= Math.max(2, Math.min(100, 100 - (daysUntil / 30 * 100))) %>%"></div>
+        </div>
+        <p class="renewal-date">
+          Renews on <strong><%= new Date(subscription.nextBillingDate).toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' }) %></strong>
+        </p>
+        <p class="renewal-amount">Amount: <strong>₹<%= subscription.cost %></strong></p>
+
+        <!-- Status controls -->
+        <div class="status-controls">
+          <p class="status-label">Change Status:</p>
+          <div class="status-btns">
+            <button onclick="changeStatus('<%= subscription._id %>', 'Active')"
+                    class="status-btn <%= subscription.status === 'Active' ? 'active' : '' %>">
+              Active
+            </button>
+            <button onclick="changeStatus('<%= subscription._id %>', 'Paused')"
+                    class="status-btn <%= subscription.status === 'Paused' ? 'active' : '' %>">
+              Paused
+            </button>
+            <button onclick="changeStatus('<%= subscription._id %>', 'Cancelled')"
+                    class="status-btn cancelled <%= subscription.status === 'Cancelled' ? 'active' : '' %>">
+              Cancelled
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes Card -->
+    <% if (subscription.notes) { %>
+    <div class="detail-card">
+      <h2><i class="fas fa-sticky-note"></i> Notes</h2>
+      <p class="notes-text"><%= subscription.notes %></p>
+    </div>
+    <% } %>
+
+    <!-- Usage History Card -->
+    <div class="detail-card detail-card--wide">
+      <div class="card-header-row">
+        <h2><i class="fas fa-history"></i> Usage History</h2>
+        <span class="usage-count"><%= subscription.usageLog.length %> log<%= subscription.usageLog.length !== 1 ? 's' : '' %></span>
+      </div>
+
+      <% if (subscription.usageLog && subscription.usageLog.length > 0) { %>
+      <div class="usage-timeline">
+        <% subscription.usageLog.slice().reverse().slice(0, 20).forEach((log, i) => { %>
+        <div class="usage-entry">
+          <div class="usage-dot"></div>
+          <div class="usage-body">
+            <span class="usage-date">
+              <%= new Date(log.loggedAt).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) %>
+              <span class="usage-time"><%= new Date(log.loggedAt).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }) %></span>
+            </span>
+            <% if (log.note) { %>
+            <span class="usage-note"><%= log.note %></span>
+            <% } else { %>
+            <span class="usage-note usage-note--default">Usage logged</span>
+            <% } %>
+          </div>
+        </div>
+        <% }) %>
+        <% if (subscription.usageLog.length > 20) { %>
+        <p class="usage-more">+ <%= subscription.usageLog.length - 20 %> older entries</p>
+        <% } %>
+      </div>
+      <% } else { %>
+      <div class="usage-empty">
+        <i class="fas fa-history"></i>
+        <p>No usage logged yet. Hit "Mark Used Today" to start tracking.</p>
+      </div>
+      <% } %>
+    </div>
+
+  </div><!-- /detail-grid -->
+</div>
+
+<script>
+  async function logUsage(id, btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging...';
+    try {
+      const res = await fetch('/subscriptions/api/' + id + '/usage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: 'Logged from detail page' })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Usage logged! Health score updated.');
+        setTimeout(() => location.reload(), 800);
+      } else {
+        showToast(data.message || 'Error', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check-circle"></i> Mark Used Today';
+      }
+    } catch (e) {
+      showToast('Network error', 'error');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-check-circle"></i> Mark Used Today';
+    }
+  }
+
+  async function changeStatus(id, status) {
+    try {
+      const res = await fetch('/subscriptions/api/' + id + '/status', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Status updated to ' + status);
+        setTimeout(() => location.reload(), 600);
+      } else {
+        showToast(data.message || 'Error', 'error');
+      }
+    } catch (e) {
+      showToast('Network error', 'error');
+    }
+  }
+
+  async function confirmDelete(id) {
+    if (!confirm('Delete this subscription? This cannot be undone.')) return;
+    try {
+      const res = await fetch('/subscriptions/api/' + id, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        showToast('Subscription deleted');
+        setTimeout(() => window.location.href = '/subscriptions', 600);
+      } else {
+        showToast(data.message || 'Error', 'error');
+      }
+    } catch (e) {
+      showToast('Network error', 'error');
+    }
+  }
+</script>

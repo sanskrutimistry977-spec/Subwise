@@ -1,0 +1,55 @@
+<%
+/**
+ * partials/renewal-rows.ejs
+ * Locals: subs (Subscription[]), tone ('overdue'|'soon'|'upcoming'|'later')
+ */
+const _today = new Date(); _today.setHours(0,0,0,0);
+%>
+<div class="renewal-list">
+  <% subs.forEach(sub => {
+    const _billing  = new Date(sub.nextBillingDate);
+    const _diffDays = Math.round((_billing - _today) / (1000 * 60 * 60 * 24));
+  %>
+  <div class="renewal-row renewal-row--<%= tone %>">
+
+    <div class="renewal-row__info">
+      <span class="renewal-row__name"><%= sub.serviceName %></span>
+      <span class="renewal-row__meta">
+        <%= sub.planName && sub.planName !== 'Standard' ? sub.planName + ' · ' : '' %><%= sub.category %>
+      </span>
+    </div>
+
+    <div class="renewal-row__pill">
+      <% if (_diffDays < 0) { %>
+        <span class="countdown-pill pill--overdue">
+          <i class="fas fa-exclamation-circle"></i> <%= Math.abs(_diffDays) %>d overdue
+        </span>
+      <% } else if (_diffDays === 0) { %>
+        <span class="countdown-pill pill--today">
+          <i class="fas fa-bolt"></i> Today
+        </span>
+      <% } else { %>
+        <span class="countdown-pill pill--<%= tone %>">
+          <i class="fas fa-clock"></i> in <%= _diffDays %> day<%= _diffDays !== 1 ? 's' : '' %>
+        </span>
+      <% } %>
+    </div>
+
+    <div class="renewal-row__date">
+      <%= _billing.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+    </div>
+
+    <div class="renewal-row__cost">
+      ₹<%= sub.cost %>
+      <span class="renewal-row__cycle">/ <%= sub.billingCycle %></span>
+    </div>
+
+    <div class="renewal-row__action">
+      <a href="/subscriptions/<%= sub._id %>" class="btn-sm btn-outline">
+        <i class="fas fa-eye"></i> View
+      </a>
+    </div>
+
+  </div>
+  <% }) %>
+</div>

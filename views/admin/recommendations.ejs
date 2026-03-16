@@ -1,0 +1,320 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/admin/recommendations.css">
+
+<div class="admin-section">
+  <div class="section-header">
+    <h2>Recommendations Catalog (<span id="planCount"><%= plans.length %></span>)</h2>
+    <button class="btn-primary" onclick="openAddModal()">
+      <i class="fas fa-plus"></i> Add Tool
+    </button>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="search-section" style="margin-bottom:20px;">
+    <div class="search-box">
+      <i class="fas fa-search"></i>
+      <input type="text" id="recSearch" placeholder="Search recommendations..." oninput="filterCards(this.value)">
+    </div>
+  </div>
+
+  <!-- Category Filter -->
+  <div class="filter-bar" style="margin-bottom:20px; display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="filter-btn active" data-cat="all" onclick="filterByCategory('all', this)">All</button>
+    <% categories.forEach(cat => { %>
+    <button class="filter-btn" data-cat="<%= cat %>" onclick="filterByCategory('<%= cat %>', this)"><%= cat %></button>
+    <% }) %>
+  </div>
+
+  <% if (plans.length > 0) { %>
+  <div class="recommendations-grid" id="recommendationsGrid">
+    <% plans.forEach(plan => { %>
+    <div class="rec-card <%= plan.featured ? 'featured' : '' %> <%= !plan.isActive ? 'inactive-card' : '' %>"
+         data-id="<%= plan._id %>"
+         data-name="<%= plan.name.toLowerCase() %>"
+         data-category="<%= plan.category.toLowerCase() %>">
+
+      <% if (plan.featured) { %>
+      <div class="featured-badge"><i class="fas fa-star"></i> Featured</div>
+      <% } %>
+      <% if (!plan.isActive) { %>
+      <div class="inactive-badge">Hidden</div>
+      <% } %>
+
+      <div class="rec-header">
+        <div class="rec-icon">
+          <% if (plan.imageUrl) { %>
+          <img src="<%= plan.imageUrl %>" alt="<%= plan.name %>" onerror="this.src='https://via.placeholder.com/48?text=<%= encodeURIComponent(plan.name.charAt(0)) %>'">
+          <% } else { %>
+          <div class="rec-icon-placeholder"><%= plan.name.charAt(0).toUpperCase() %></div>
+          <% } %>
+        </div>
+        <div class="rec-title-category">
+          <h3><%= plan.name %></h3>
+          <div class="rec-category"><%= plan.category %></div>
+        </div>
+      </div>
+
+      <p class="rec-description"><%= plan.description.substring(0, 100) %><%= plan.description.length > 100 ? '...' : '' %></p>
+
+      <% if (plan.tags && plan.tags.length > 0) { %>
+      <div class="rec-tags">
+        <% plan.tags.slice(0, 3).forEach(tag => { %>
+        <span class="rec-tag"><%= tag %></span>
+        <% }) %>
+      </div>
+      <% } %>
+
+      <div class="rec-meta">
+        <span class="rec-pricing"><%= plan.pricing %></span>
+        <div class="rec-rating">
+          <i class="fas fa-star"></i> <%= plan.rating.toFixed(1) %>
+        </div>
+      </div>
+
+      <div class="rec-actions">
+        <button class="icon-btn star <%= plan.featured ? 'active' : '' %>"
+                onclick="toggleFeatured('<%= plan._id %>', this)" title="Toggle Featured">
+          <i class="fas fa-star"></i>
+        </button>
+        <button class="icon-btn <%= plan.isActive ? '' : 'inactive-btn' %>"
+                onclick="toggleActive('<%= plan._id %>', this)" title="<%= plan.isActive ? 'Hide from users' : 'Show to users' %>">
+          <i class="fas fa-<%= plan.isActive ? 'eye' : 'eye-slash' %>"></i>
+        </button>
+        <button class="icon-btn" onclick="editPlan('<%= plan._id %>')" title="Edit">
+          <i class="fas fa-edit"></i>
+        </button>
+        <button class="icon-btn delete" onclick="deletePlan('<%= plan._id %>')" title="Delete">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+  <% } else { %>
+  <div class="empty-state">
+    <i class="fas fa-box-open"></i>
+    <h3>No tools added yet</h3>
+    <p>Add tools to the catalog so users can discover and add them as subscriptions.</p>
+    <button class="btn-primary" onclick="openAddModal()"><i class="fas fa-plus"></i> Add First Tool</button>
+  </div>
+  <% } %>
+</div>
+
+<!-- Add/Edit Modal -->
+<div id="recModal" class="modal" style="display:none;">
+  <div class="modal-content" style="max-width:600px;">
+    <div class="modal-header">
+      <h3 id="modalTitle">Add New Tool</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <form id="recForm">
+      <input type="hidden" id="planId">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tool Name *</label>
+          <input type="text" id="planName" required placeholder="e.g., Notion">
+        </div>
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="planCategory" required>
+            <% categories.forEach(c => { %>
+            <option value="<%= c %>"><%= c %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description *</label>
+        <textarea id="planDescription" required rows="2" placeholder="Brief description..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Pricing Display *</label>
+          <input type="text" id="planPricing" required placeholder="Free / ₹649/mo Pro">
+        </div>
+        <div class="form-group">
+          <label>Default Cost (₹)</label>
+          <input type="number" id="planDefaultCost" value="0" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Rating (0–5)</label>
+          <input type="number" id="planRating" value="4.0" min="0" max="5" step="0.1">
+        </div>
+        <div class="form-group">
+          <label>Website URL</label>
+          <input type="url" id="planWebsite" placeholder="https://...">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Image URL (logo)</label>
+        <input type="url" id="planImage" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>Tags (comma-separated)</label>
+        <input type="text" id="planTags" placeholder="e.g., Notes, Productivity, Team">
+      </div>
+      <div class="form-group" style="display:flex; gap:20px; align-items:center;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="planFeatured"> Mark as Featured
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="checkbox" id="planIsActive" checked> Visible to Users
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" onclick="closeModal()" class="btn-outline">Cancel</button>
+        <button type="submit" class="btn-primary" id="modalSubmitBtn">Add Tool</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  let currentCat = 'all';
+  let searchTerm = '';
+
+  // ── Store plan data for edit ──
+  const planData = <%- JSON.stringify(plans.map(p => ({
+    _id: p._id,
+    name: p.name,
+    category: p.category,
+    description: p.description,
+    pricing: p.pricing,
+    defaultCost: p.defaultCost,
+    rating: p.rating,
+    websiteUrl: p.websiteUrl || '',
+    imageUrl: p.imageUrl || '',
+    tags: (p.tags || []).join(', '),
+    featured: p.featured,
+    isActive: p.isActive
+  }))) %>;
+
+  function openAddModal() {
+    document.getElementById('modalTitle').textContent = 'Add New Tool';
+    document.getElementById('recForm').reset();
+    document.getElementById('planId').value = '';
+    document.getElementById('planIsActive').checked = true;
+    document.getElementById('planRating').value = '4.0';
+    document.getElementById('planDefaultCost').value = '0';
+    document.getElementById('modalSubmitBtn').textContent = 'Add Tool';
+    document.getElementById('recModal').style.display = 'flex';
+  }
+
+  function editPlan(id) {
+    const plan = planData.find(p => String(p._id) === String(id));
+    if (!plan) return;
+    document.getElementById('modalTitle').textContent = 'Edit Tool';
+    document.getElementById('planId').value = plan._id;
+    document.getElementById('planName').value = plan.name;
+    document.getElementById('planCategory').value = plan.category;
+    document.getElementById('planDescription').value = plan.description;
+    document.getElementById('planPricing').value = plan.pricing;
+    document.getElementById('planDefaultCost').value = plan.defaultCost;
+    document.getElementById('planRating').value = plan.rating;
+    document.getElementById('planWebsite').value = plan.websiteUrl;
+    document.getElementById('planImage').value = plan.imageUrl;
+    document.getElementById('planTags').value = plan.tags;
+    document.getElementById('planFeatured').checked = plan.featured;
+    document.getElementById('planIsActive').checked = plan.isActive;
+    document.getElementById('modalSubmitBtn').textContent = 'Save Changes';
+    document.getElementById('recModal').style.display = 'flex';
+  }
+
+  function closeModal() {
+    document.getElementById('recModal').style.display = 'none';
+  }
+
+  document.getElementById('recForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('planId').value;
+    const body = {
+      name: document.getElementById('planName').value,
+      category: document.getElementById('planCategory').value,
+      description: document.getElementById('planDescription').value,
+      pricing: document.getElementById('planPricing').value,
+      defaultCost: parseFloat(document.getElementById('planDefaultCost').value) || 0,
+      rating: parseFloat(document.getElementById('planRating').value) || 0,
+      websiteUrl: document.getElementById('planWebsite').value || null,
+      imageUrl: document.getElementById('planImage').value || null,
+      tags: document.getElementById('planTags').value.split(',').map(t => t.trim()).filter(Boolean),
+      featured: document.getElementById('planFeatured').checked,
+      isActive: document.getElementById('planIsActive').checked
+    };
+
+    const url = id ? `/admin/plans/${id}` : '/admin/plans';
+    const method = id ? 'PUT' : 'POST';
+    const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.success) {
+      closeModal();
+      location.reload();
+    } else {
+      alert(data.message || 'Error saving tool');
+    }
+  });
+
+  async function toggleFeatured(id, btn) {
+    const res = await fetch(`/admin/plans/${id}/toggle-featured`, { method: 'PATCH' });
+    const data = await res.json();
+    if (data.success) {
+      btn.classList.toggle('active', data.featured);
+      const card = btn.closest('.rec-card');
+      card.classList.toggle('featured', data.featured);
+      const badge = card.querySelector('.featured-badge');
+      if (data.featured && !badge) {
+        card.insertAdjacentHTML('afterbegin', '<div class="featured-badge"><i class="fas fa-star"></i> Featured</div>');
+      } else if (!data.featured && badge) {
+        badge.remove();
+      }
+    }
+  }
+
+  async function toggleActive(id, btn) {
+    
+    const res = await fetch(`/admin/plans/${id}/toggle-active`, { method: 'PATCH' });
+    const data = await res.json();
+    if (data.success) {
+      btn.title = data.isActive ? 'Hide from users' : 'Show to users';
+      btn.querySelector('i').className = `fas fa-${data.isActive ? 'eye' : 'eye-slash'}`;
+      btn.closest('.rec-card').classList.toggle('inactive-card', !data.isActive);
+    }
+  }
+
+  async function deletePlan(id) {
+    if (!confirm('Delete this tool from the catalog? Users will no longer see it.')) return;
+    const res = await fetch(`/admin/plans/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      document.querySelector(`[data-id="${id}"]`)?.remove();
+      const count = document.querySelectorAll('.rec-card').length;
+      document.getElementById('planCount').textContent = count;
+    }
+  }
+
+  function filterByCategory(cat, btn) {
+    currentCat = cat;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    applyFilters();
+  }
+
+  function filterCards(val) {
+    searchTerm = val.toLowerCase();
+    applyFilters();
+  }
+
+  function applyFilters() {
+    document.querySelectorAll('.rec-card').forEach(card => {
+      const nameMatch = !searchTerm || card.dataset.name.includes(searchTerm);
+      const catMatch = currentCat === 'all' || card.dataset.category === currentCat.toLowerCase();
+      card.style.display = (nameMatch && catMatch) ? '' : 'none';
+    });
+  }
+
+  // Close modal on backdrop click
+  document.getElementById('recModal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+</script>

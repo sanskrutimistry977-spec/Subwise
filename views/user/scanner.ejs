@@ -1,0 +1,186 @@
+<link rel="stylesheet" href="/css/scanner.css">
+
+<div class="scanner-container">
+
+  <!-- Page header -->
+  <div class="scanner-page-header">
+    <div class="scanner-page-header__text">
+      <h2><i class="fas fa-magic"></i> Free Offline Scanner</h2>
+      <p>Upload a PDF or image — we'll scan it locally for subscription details (no API keys required).</p>
+    </div>
+    <div class="scanner-api-badge scanner-api-badge--success">
+      <i class="fas fa-check-circle"></i> Local OCR Active
+    </div>
+  </div>
+
+  <!-- Upload card -->
+  <section class="scanner-upload-card">
+    <form action="/scanner/upload" method="POST" enctype="multipart/form-data" id="scanForm">
+
+      <div class="drop-zone" id="dropZone">
+        <input type="file" name="invoice" id="invoiceInput"
+               accept=".pdf,.png,.jpg,.jpeg,.webp" hidden>
+
+        <!-- Default state -->
+        <div id="dzDefault">
+          <div class="dz-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+          <p class="dz-title">Drag &amp; drop your invoice here</p>
+          <p class="dz-sub">or click to browse &middot; PDF, PNG, JPG up to 10 MB</p>
+        </div>
+
+        <!-- File selected state -->
+        <div id="dzSelected" style="display:none;" class="dz-selected">
+          <i class="fas fa-file-check dz-file-icon"></i>
+          <span id="dzFileName" class="dz-file-name"></span>
+          <button type="button" class="dz-clear-btn" id="dzClear">
+            <i class="fas fa-times"></i> Remove
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary btn-scan" id="scanBtn" disabled>
+        <i class="fas fa-magic"></i> Scan &amp; Extract
+      </button>
+
+    </form>
+
+    <p class="scanner-tip">
+      <i class="fas fa-lightbulb"></i>
+      <strong>Tip:</strong> Works best with PNG, JPG, or WebP screenshots. 
+      <strong>PDFs</strong> are supported (we'll automatically scan the first page).
+    </p>
+  </section>
+
+  <!-- Scan history -->
+  <section class="scanner-history-card">
+    <div class="scanner-history-header">
+      <h3><i class="fas fa-history"></i> Recent Scans</h3>
+    </div>
+
+    <% if (scans.length === 0) { %>
+    <div class="scanner-empty">
+      <i class="fas fa-file-search"></i>
+      <p>No scans yet. Upload your first invoice above.</p>
+    </div>
+    <% } else { %>
+    <div class="scans-list">
+      <% scans.forEach(scan => { %>
+      <div class="scan-row">
+
+        <div class="scan-row__icon scan-row__icon--<%= scan.fileType %>">
+          <i class="fas fa-<%= scan.fileType === 'pdf' ? 'file-pdf' : 'file-image' %>"></i>
+        </div>
+
+        <div class="scan-row__info">
+          <span class="scan-row__filename"><%= scan.fileName %></span>
+          <span class="scan-row__meta">
+            <%= scan.fileSizeKb %> KB &middot;
+            <%= new Date(scan.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+          </span>
+        </div>
+
+        <div class="scan-row__extracted">
+          <% if (scan.extracted && scan.extracted.serviceName) { %>
+            <strong><%= scan.extracted.serviceName %></strong>
+            <% if (scan.extracted.cost) { %>
+              &nbsp;&middot;&nbsp;₹<%= scan.extracted.cost %>
+              <span class="scan-row__cycle">/ <%= scan.extracted.billingCycle || '—' %></span>
+            <% } %>
+          <% } else { %>
+            <span class="text-muted">— no data extracted</span>
+          <% } %>
+        </div>
+
+        <div class="scan-row__status">
+          <span class="scan-status-pill scan-status-pill--<%= scan.status %>">
+            <%= scan.status %>
+          </span>
+        </div>
+
+        <div class="scan-row__actions">
+          <% if (scan.status === 'reviewed' || scan.status === 'failed') { %>
+          <a href="/scanner/review/<%= scan._id %>" class="btn-sm btn-primary">
+            <i class="fas fa-<%= scan.status === 'failed' ? 'edit' : 'check' %>"></i>
+            <%= scan.status === 'failed' ? 'Fill in' : 'Review' %>
+          </a>
+          <% } else if (scan.status === 'applied') { %>
+          <a href="/subscriptions/<%= scan.linkedSubscriptionId %>" class="btn-sm btn-outline">
+            <i class="fas fa-eye"></i> View Sub
+          </a>
+          <% } %>
+          <form action="/scanner/delete/<%= scan._id %>" method="POST" style="display:inline"
+                onsubmit="return confirm('Delete this scan record?')">
+            <button class="btn-sm btn-danger" title="Delete">
+              <i class="fas fa-trash"></i>
+            </button>
+          </form>
+        </div>
+
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+  </section>
+
+</div><!-- /scanner-container -->
+
+<script>
+(function() {
+  const dropZone  = document.getElementById('dropZone');
+  const input     = document.getElementById('invoiceInput');
+  const scanBtn   = document.getElementById('scanBtn');
+  const dzDefault = document.getElementById('dzDefault');
+  const dzSelected= document.getElementById('dzSelected');
+  const dzFileName= document.getElementById('dzFileName');
+  const dzClear   = document.getElementById('dzClear');
+
+  const setFile = (file) => {
+    if (!file) return;
+    dzDefault.style.display  = 'none';
+    dzSelected.style.display = 'flex';
+    dzFileName.textContent   = file.name;
+    scanBtn.disabled         = false;
+  };
+
+  const clearFile = () => {
+    input.value              = '';
+    dzDefault.style.display  = '';
+    dzSelected.style.display = 'none';
+    scanBtn.disabled         = true;
+  };
+
+  // Click to browse (but not if clearing)
+  dropZone.addEventListener('click', (e) => {
+    if (!dzClear.contains(e.target)) input.click();
+  });
+  input.addEventListener('change', () => setFile(input.files[0]));
+  dzClear.addEventListener('click', (e) => { e.stopPropagation(); clearFile(); });
+
+  // Drag & drop
+  dropZone.addEventListener('dragover',  (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      setFile(file);
+    }
+  });
+
+  // Prevent double-submit — show spinner
+  document.getElementById('scanForm').addEventListener('submit', function(e) {
+    const fileInput = document.getElementById('invoiceInput');
+    if (!fileInput.files.length) { e.preventDefault(); return; }
+
+    const isPdf = fileInput.files[0].name.toLowerCase().endsWith('.pdf');
+    scanBtn.innerHTML = isPdf
+      ? '<i class="fas fa-spinner fa-spin"></i> Converting PDF & Scanning…'
+      : '<i class="fas fa-spinner fa-spin"></i> Extracting Information locally…';
+    scanBtn.disabled = true;
+  });
+})();
+</script>

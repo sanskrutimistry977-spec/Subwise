@@ -1,0 +1,216 @@
+<link rel="stylesheet" href="/css/add-subscription.css">
+
+<% const isEdit = subscription !== null; %>
+<% const formAction = isEdit ? `/subscriptions/${subscription._id}/edit` : '/subscriptions/add'; %>
+
+<div class="add-subscription-container">
+
+  <div class="page-header">
+    <h1><i class="fas fa-<%= isEdit ? 'edit' : 'plus-circle' %>"></i> <%= isEdit ? 'Edit Subscription' : 'Add New Subscription' %></h1>
+    <p><%= isEdit ? 'Update the details of your subscription' : 'Track a new subscription and monitor its value' %></p>
+  </div>
+
+  <!-- Quick select (only on add mode) -->
+  <% if (!isEdit) { %>
+  <div class="quick-select">
+    <h3><i class="fas fa-bolt"></i> Quick Select Popular Services</h3>
+    <div class="service-buttons">
+      <% [
+        { name: 'Netflix', cat: 'Streaming', cost: 649 },
+        { name: 'Spotify', cat: 'Music', cost: 119 },
+        { name: 'YouTube Premium', cat: 'Streaming', cost: 189 },
+        { name: 'Amazon Prime', cat: 'Streaming', cost: 299 },
+        { name: 'Disney+ Hotstar', cat: 'Streaming', cost: 299 },
+        { name: 'Notion', cat: 'Productivity', cost: 660 },
+        { name: 'Figma', cat: 'Design', cost: 990 },
+        { name: 'GitHub Pro', cat: 'Development', cost: 330 },
+        { name: 'Canva Pro', cat: 'Design', cost: 1070 },
+        { name: 'ChatGPT Plus', cat: 'Productivity', cost: 1660 },
+        { name: 'Adobe CC', cat: 'Design', cost: 1675 },
+        { name: 'LinkedIn Premium', cat: 'Productivity', cost: 2500 }
+      ].forEach(s => { %>
+      <button type="button" class="service-btn" 
+              data-name="<%= s.name %>" 
+              data-category="<%= s.cat %>"
+              data-cost="<%= s.cost %>">
+        <%= s.name %>
+      </button>
+      <% }) %>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Main Form -->
+  <div class="subscription-form-container">
+    <h3><i class="fas fa-clipboard-list"></i> Subscription Details</h3>
+
+    <form action="<%= formAction %>" method="POST" id="subscriptionForm">
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label for="serviceName">Service Name <span class="required">*</span></label>
+          <input type="text" name="serviceName" id="serviceName"
+                 value="<%= isEdit ? subscription.serviceName : '' %>"
+                 placeholder="e.g., Netflix, Notion" required>
+        </div>
+
+        <div class="form-group">
+          <label for="planName">Plan / Tier</label>
+          <input type="text" name="planName" id="planName"
+                 value="<%= isEdit ? subscription.planName : 'Standard' %>"
+                 placeholder="e.g., Premium, Basic, Student">
+        </div>
+
+        <div class="form-group">
+          <label for="category">Category <span class="required">*</span></label>
+          <select name="category" id="category" required>
+            <option value="">Select category</option>
+            <% categories.forEach(cat => { %>
+            <option value="<%= cat %>" <%= isEdit && subscription.category === cat ? 'selected' : '' %>><%= cat %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="billingCycle">Billing Cycle <span class="required">*</span></label>
+          <select name="billingCycle" id="billingCycle" required>
+            <% billingCycles.forEach(cycle => { %>
+            <option value="<%= cycle %>" <%= isEdit && subscription.billingCycle === cycle ? 'selected' : '' %>><%= cycle %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="cost">Cost (₹) <span class="required">*</span></label>
+          <input type="number" name="cost" id="cost"
+                 value="<%= isEdit ? subscription.cost : '' %>"
+                 placeholder="0.00" step="0.01" min="0" required>
+        </div>
+
+        <div class="form-group">
+          <label for="startDate">Start Date <span class="required">*</span></label>
+          <input type="date" name="startDate" id="startDate"
+                 value="<%= isEdit ? new Date(subscription.startDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0] %>"
+                 required>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="usageFrequency">
+            How often do you use this? &nbsp;
+            <strong><span id="usageValue"><%= isEdit ? subscription.usageFrequency : 50 %>%</span></strong>
+          </label>
+          <input type="range" name="usageFrequency" id="usageFrequency"
+                 min="0" max="100" step="5"
+                 value="<%= isEdit ? subscription.usageFrequency : 50 %>">
+        </div>
+
+        <div class="form-group full-width">
+          <label for="reminderDays">
+            Remind me before renewal: &nbsp;
+            <strong><span id="reminderValue"><%= isEdit ? subscription.reminderDays : 3 %></span> day(s)</strong>
+          </label>
+          <input type="range" name="reminderDays" id="reminderDays"
+                 min="1" max="30" step="1"
+                 value="<%= isEdit ? subscription.reminderDays : 3 %>">
+        </div>
+
+        <div class="form-group full-width">
+          <label for="notes">Notes (optional)</label>
+          <input type="text" name="notes" id="notes"
+                 value="<%= isEdit && subscription.notes ? subscription.notes : '' %>"
+                 placeholder="Any notes about this subscription...">
+        </div>
+
+        <!-- Health Score Preview -->
+        <div class="form-group full-width health-score-preview">
+          <h4><i class="fas fa-heart-pulse"></i> Health Score Preview</h4>
+          <div class="health-score-display">
+            <div class="score-number" id="healthScoreNumber">50</div>
+            <div class="score-bar">
+              <div class="score-fill" id="healthScoreFill" style="width:50%"></div>
+            </div>
+          </div>
+          <p class="score-description" id="scoreDescription">Good value. This subscription is moderately useful for you.</p>
+          <small style="color:var(--text-tertiary)">Preview only — final score calculated and saved server-side.</small>
+        </div>
+
+      </div><!-- end form-grid -->
+
+      <div class="form-actions">
+        <a href="/subscriptions" class="btn-outline">Cancel</a>
+        <button type="submit" class="btn-primary">
+          <i class="fas fa-<%= isEdit ? 'save' : 'plus' %>"></i>
+          <%= isEdit ? 'Update Subscription' : 'Add Subscription' %>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const usageSlider = document.getElementById('usageFrequency');
+  const reminderSlider = document.getElementById('reminderDays');
+  const costInput = document.getElementById('cost');
+
+  function previewHealthScore() {
+    const usage = parseInt(usageSlider.value);
+    const cost = parseFloat(costInput.value) || 0;
+    let score = usage * 0.7;
+    if (cost <= 500) score += 30;
+    else if (cost <= 1000) score += 20;
+    else if (cost <= 2000) score += 10;
+    else score += 5;
+    score = Math.max(20, Math.min(100, Math.round(score)));
+
+    document.getElementById('healthScoreNumber').textContent = score;
+    document.getElementById('healthScoreFill').style.width = score + '%';
+
+    const desc = document.getElementById('scoreDescription');
+    const fill = document.getElementById('healthScoreFill');
+    if (score >= 80) {
+      desc.textContent = '✓ Excellent! Great value for your usage.';
+      fill.style.background = 'linear-gradient(90deg, #10B981, #059669)';
+    } else if (score >= 60) {
+      desc.textContent = 'Good value. Moderately useful for you.';
+      fill.style.background = 'linear-gradient(90deg, var(--primary-color), #00e5b8)';
+    } else if (score >= 40) {
+      desc.textContent = '⚠ Fair value. Consider if you need this subscription.';
+      fill.style.background = 'linear-gradient(90deg, #F59E0B, #D97706)';
+    } else {
+      desc.textContent = '⚠ Low value. You might want to reconsider this.';
+      fill.style.background = 'linear-gradient(90deg, #EF4444, #DC2626)';
+    }
+  }
+
+  usageSlider.addEventListener('input', () => {
+    document.getElementById('usageValue').textContent = usageSlider.value + '%';
+    previewHealthScore();
+  });
+
+  reminderSlider.addEventListener('input', () => {
+    document.getElementById('reminderValue').textContent = reminderSlider.value;
+  });
+
+  costInput.addEventListener('input', previewHealthScore);
+  previewHealthScore();
+
+  // Quick select buttons
+  document.querySelectorAll('.service-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.service-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('serviceName').value = btn.dataset.name;
+      document.getElementById('category').value = btn.dataset.category;
+      if (btn.dataset.cost) {
+        costInput.value = btn.dataset.cost;
+        previewHealthScore();
+      }
+    });
+  });
+
+  // Pre-select if URL has ?service=... from recommendations page
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('service')) document.getElementById('serviceName').value = params.get('service');
+  if (params.get('category')) document.getElementById('category').value = params.get('category');
+  if (params.get('cost')) { costInput.value = params.get('cost'); previewHealthScore(); }
+</script>

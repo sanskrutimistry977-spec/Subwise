@@ -1,0 +1,42 @@
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <i class="fas fa-shield-alt"></i> SubWise Admin
+  </div>
+  <ul>
+    <li>
+      <a href="/admin/dashboard" class="<%= active === 'dashboard' ? 'active' : '' %>">
+        <i class="fas fa-tachometer-alt"></i> Dashboard
+      </a>
+    </li>
+    <li>
+      <a href="/admin/users" class="<%= active === 'users' ? 'active' : '' %>">
+        <i class="fas fa-users"></i> Users
+      </a>
+    </li>
+    <li>
+      <a href="/admin/subscriptions" class="<%= active === 'subscriptions' ? 'active' : '' %>">
+        <i class="fas fa-list"></i> Subscriptions
+      </a>
+    </li>
+    <li>
+      <a href="/admin/plans" class="<%= active === 'plans' ? 'active' : '' %>">
+        <i class="fas fa-box"></i> Plans Catalog
+      </a>
+    </li>
+    <li>
+      <a href="/admin/recommendations" class="<%= active === 'recommendations' ? 'active' : '' %>">
+        <i class="fas fa-star"></i> Recommendations
+      </a>
+    </li>
+    <li>
+      <a href="/admin/analytics" class="<%= active === 'analytics' ? 'active' : '' %>">
+        <i class="fas fa-chart-bar"></i> Analytics
+      </a>
+    </li>
+    <li>
+      <a href="/logout">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </a>
+    </li>
+  </ul>
+</aside>

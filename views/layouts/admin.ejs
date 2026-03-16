@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> – SubWise Admin</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/admin/dashboard.css">
+</head>
+<body>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <%- include('../partials/admin-sidebar', { active: typeof active !== 'undefined' ? active : '' }) %>
+
+  <div class="app-wrapper">
+    <%- include('../partials/topbar', { title: title }) %>
+
+    <main class="main-content">
+      <% if (success && success.length > 0) { %>
+        <div class="flash flash--success flash-auto" role="alert">
+          <i class="fas fa-check-circle"></i> <%= success[0] %>
+        </div>
+      <% } %>
+      <% if (error && error.length > 0) { %>
+        <div class="flash flash--error flash-auto" role="alert">
+          <i class="fas fa-exclamation-circle"></i> <%= error[0] %>
+        </div>
+      <% } %>
+
+      <%- body %>
+    </main>
+  </div>
+
+  <script>
+    setTimeout(() => {
+      document.querySelectorAll('.flash-auto').forEach(el => {
+        el.style.transition = 'opacity 0.5s ease';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 500);
+      });
+    }, 4000);
+  </script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

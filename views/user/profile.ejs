@@ -1,0 +1,91 @@
+<link rel="stylesheet" href="/css/profile.css">
+
+<div class="profile-container">
+  <!-- Profile Header -->
+  <div class="profile-header">
+    <div class="profile-avatar">
+      <%= pageUser.name.charAt(0).toUpperCase() %>
+    </div>
+    <div class="profile-meta">
+      <h2><%= pageUser.name %></h2>
+      <p><%= pageUser.email %></p>
+      <span class="role-badge"><%= pageUser.role %></span>
+    </div>
+  </div>
+
+  <!-- Update Profile Form -->
+  <section class="profile-section">
+    <h3>Personal Information</h3>
+    <form action="/profile" method="POST">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="name" value="<%= pageUser.name %>" required>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" name="phone" value="<%= pageUser.phone || '' %>" placeholder="+91 XXXXX XXXXX">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Currency</label>
+          <select name="currency">
+            <option value="INR" <%= pageUser.currency === 'INR' ? 'selected' : '' %>>INR (₹)</option>
+            <option value="USD" <%= pageUser.currency === 'USD' ? 'selected' : '' %>>USD ($)</option>
+            <option value="EUR" <%= pageUser.currency === 'EUR' ? 'selected' : '' %>>EUR (€)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Monthly Budget Limit (₹)</label>
+          <input type="number" name="budgetLimit" value="<%= pageUser.budgetLimit || '' %>" placeholder="0 = no limit" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Renewal Reminder (days before)</label>
+          <input type="number" name="reminderDays" value="<%= pageUser.reminderDays || 3 %>" min="1" max="30">
+        </div>
+        <div class="form-group">
+          <label>Email Notifications</label>
+          <select name="notificationsEnabled">
+            <option value="true" <%= pageUser.notificationsEnabled ? 'selected' : '' %>>Enabled</option>
+            <option value="" <%= !pageUser.notificationsEnabled ? 'selected' : '' %>>Disabled</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn-primary">
+        <i class="fas fa-save"></i> Save Changes
+      </button>
+    </form>
+  </section>
+
+  <!-- Change Password -->
+  <section class="profile-section">
+    <h3>Change Password</h3>
+    <form action="/profile/password" method="POST">
+      <div class="form-group">
+        <label>Current Password</label>
+        <input type="password" name="currentPassword" required>
+      </div>
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" name="newPassword" minlength="6" required>
+      </div>
+      <div class="form-group">
+        <label>Confirm New Password</label>
+        <input type="password" name="confirmNewPassword" minlength="6" required>
+      </div>
+      <button type="submit" class="btn-outline">
+        <i class="fas fa-lock"></i> Change Password
+      </button>
+    </form>
+  </section>
+
+  <!-- Account Info -->
+  <section class="profile-section">
+    <h3>Account Info</h3>
+    <div class="info-row"><span>Member since</span><span><%= new Date(pageUser.createdAt).toLocaleDateString('en-IN') %></span></div>
+    <div class="info-row"><span>Account status</span><span class="<%= pageUser.isActive ? 'text-success' : 'text-danger' %>"><%= pageUser.isActive ? 'Active' : 'Suspended' %></span></div>
+  </section>
+</div>

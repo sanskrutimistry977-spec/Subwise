@@ -1,0 +1,203 @@
+<link rel="stylesheet" href="/css/recommendations.css">
+
+<div class="rec-page">
+
+  <!-- Page Header -->
+  <div class="rec-header">
+    <div class="rec-header-text">
+      <h1>Discover Tools</h1>
+      <p>Handpicked apps and services to supercharge your workflow</p>
+    </div>
+    <div class="rec-stats">
+      <span class="stat-pill"><i class="fas fa-box-open"></i> <%= plans.length %> Tools</span>
+      <% if (featured && featured.length > 0) { %>
+      <span class="stat-pill featured-pill"><i class="fas fa-star"></i> <%= featured.length %> Featured</span>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Search + Filter Bar -->
+  <div class="rec-toolbar">
+    <div class="rec-search">
+      <i class="fas fa-search"></i>
+      <input
+        type="text"
+        id="searchTools"
+        placeholder="Search by name, category, or tag…"
+        oninput="handleSearch(this.value)"
+        autocomplete="off"
+      >
+      <button class="search-clear" id="searchClear" onclick="clearSearch()" style="display:none;">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <div class="rec-divider"></div>
+    <div class="rec-filters" id="filterBar">
+      <button class="filter-chip <%= activeCategory === 'all' ? 'active' : '' %>" onclick="filterCategory('all', this)">All</button>
+      <% ['Streaming','Productivity','Design','Development','Learning','Gaming','Music'].forEach(cat => { %>
+      <button class="filter-chip <%= activeCategory === cat ? 'active' : '' %>" onclick="filterCategory('<%= cat %>', this)"><%= cat %></button>
+      <% }) %>
+    </div>
+  </div>
+
+  <!-- Featured Section -->
+  <% if (featured && featured.length > 0 && activeCategory === 'all') { %>
+  <section class="rec-section" id="featuredSection">
+    <div class="section-label">
+      <span class="section-badge"><i class="fas fa-star"></i> Featured</span>
+    </div>
+    <div class="featured-strip">
+      <% featured.forEach(plan => { %>
+      <div class="featured-card"
+           data-name="<%= plan.name.toLowerCase() %>"
+           data-category="<%= plan.category.toLowerCase() %>">
+        <div class="featured-glow"></div>
+        <div class="card-top">
+          <div class="tool-avatar">
+            <% if (plan.imageUrl) { %>
+            <img src="<%= plan.imageUrl %>" alt="<%= plan.name %>" onerror="this.style.display='none'">
+            <% } else { %>
+            <span class="avatar-letter"><%= plan.name.charAt(0).toUpperCase() %></span>
+            <% } %>
+          </div>
+          <div class="tool-identity">
+            <h3><%= plan.name %></h3>
+            <span class="cat-badge"><%= plan.category %></span>
+          </div>
+          <div class="rating-chip">
+            <i class="fas fa-star"></i> <%= plan.rating.toFixed(1) %>
+          </div>
+        </div>
+        <p class="tool-desc"><%= plan.description %></p>
+        <% if (plan.tags && plan.tags.length > 0) { %>
+        <div class="tags-row">
+          <% plan.tags.slice(0,4).forEach(tag => { %><span class="tool-tag"><%= tag %></span><% }) %>
+        </div>
+        <% } %>
+        <div class="card-footer">
+          <span class="price-label"><%= plan.pricing %></span>
+          <div class="card-actions">
+            <% if (plan.websiteUrl) { %>
+            <a href="<%= plan.websiteUrl %>" target="_blank" rel="noopener noreferrer" class="btn-ghost"><i class="fas fa-external-link-alt"></i></a>
+            <% } %>
+            <a href="/subscriptions/add?service=<%= encodeURIComponent(plan.name) %>&category=<%= encodeURIComponent(plan.category) %>&cost=<%= plan.defaultCost %>" class="btn-add"><i class="fas fa-plus"></i> Add</a>
+          </div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+  </section>
+  <% } %>
+
+  <!-- All Tools -->
+  <section class="rec-section" id="allSection">
+    <div class="section-label">
+      <span class="section-title"><%= activeCategory !== 'all' ? activeCategory : 'All Tools' %></span>
+      <span class="section-count" id="visibleCount"><%= plans.length %> tools</span>
+    </div>
+
+    <% if (plans.length > 0) { %>
+    <div class="tools-grid" id="toolsGrid">
+      <% plans.forEach(plan => { %>
+      <div class="tool-card"
+           data-name="<%= plan.name.toLowerCase() %>"
+           data-desc="<%= plan.description.toLowerCase() %>"
+           data-category="<%= plan.category.toLowerCase() %>"
+           data-tags="<%= (plan.tags||[]).join(' ').toLowerCase() %>">
+        <div class="card-top">
+          <div class="tool-avatar tool-avatar-sm">
+            <% if (plan.imageUrl) { %>
+            <img src="<%= plan.imageUrl %>" alt="<%= plan.name %>" onerror="this.style.display='none'">
+            <% } else { %>
+            <span class="avatar-letter-sm"><%= plan.name.charAt(0).toUpperCase() %></span>
+            <% } %>
+          </div>
+          <div class="tool-identity">
+            <h3><%= plan.name %></h3>
+            <span class="cat-badge"><%= plan.category %></span>
+          </div>
+          <div class="rating-chip">
+            <i class="fas fa-star"></i> <%= plan.rating.toFixed(1) %>
+          </div>
+        </div>
+        <p class="tool-desc"><%= plan.description %></p>
+        <% if (plan.tags && plan.tags.length > 0) { %>
+        <div class="tags-row">
+          <% plan.tags.slice(0,3).forEach(tag => { %><span class="tool-tag"><%= tag %></span><% }) %>
+        </div>
+        <% } %>
+        <div class="card-footer">
+          <span class="price-label"><%= plan.pricing %></span>
+          <div class="card-actions">
+            <% if (plan.websiteUrl) { %>
+            <a href="<%= plan.websiteUrl %>" target="_blank" rel="noopener noreferrer" class="btn-ghost"><i class="fas fa-external-link-alt"></i></a>
+            <% } %>
+            <a href="/subscriptions/add?service=<%= encodeURIComponent(plan.name) %>&category=<%= encodeURIComponent(plan.category) %>&cost=<%= plan.defaultCost %>" class="btn-add"><i class="fas fa-plus"></i> Add</a>
+          </div>
+        </div>
+      </div>
+      <% }) %>
+    </div>
+    <% } %>
+
+    <div class="empty-state" id="emptyDefault" style="<%= plans.length > 0 ? 'display:none' : '' %>">
+      <div class="empty-icon"><i class="fas fa-box-open"></i></div>
+      <h3>No tools yet</h3>
+      <p>Admin will add tools here soon.</p>
+    </div>
+
+    <div class="empty-state" id="emptySearch" style="display:none">
+      <div class="empty-icon"><i class="fas fa-search"></i></div>
+      <h3>No results found</h3>
+      <p>Try a different keyword or clear your search.</p>
+      <button class="btn-clear" onclick="clearSearch()">Clear Search</button>
+    </div>
+  </section>
+</div>
+
+<script>
+  let currentCategory = '<%= activeCategory %>';
+
+  function handleSearch(val) {
+    const term = val.toLowerCase().trim();
+    document.getElementById('searchClear').style.display = term ? 'flex' : 'none';
+    applyFilters(term, currentCategory);
+  }
+
+  function clearSearch() {
+    const input = document.getElementById('searchTools');
+    input.value = '';
+    document.getElementById('searchClear').style.display = 'none';
+    applyFilters('', currentCategory);
+    input.focus();
+  }
+
+  function filterCategory(cat, btn) {
+    currentCategory = cat;
+    document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const term = (document.getElementById('searchTools')?.value || '').toLowerCase().trim();
+    applyFilters(term, cat);
+    const fs = document.getElementById('featuredSection');
+    if (fs) fs.style.display = cat === 'all' ? '' : 'none';
+  }
+
+  function applyFilters(term, cat) {
+    const cards = document.querySelectorAll('#toolsGrid .tool-card');
+    let visible = 0;
+    cards.forEach(card => {
+      const textMatch = !term || card.dataset.name.includes(term) || card.dataset.desc.includes(term) || card.dataset.tags.includes(term);
+      const catMatch  = cat === 'all' || card.dataset.category === cat.toLowerCase();
+      const show = textMatch && catMatch;
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    const countEl = document.getElementById('visibleCount');
+    if (countEl) countEl.textContent = `${visible} tool${visible !== 1 ? 's' : ''}`;
+    const grid = document.getElementById('toolsGrid');
+    const emptySearch = document.getElementById('emptySearch');
+    if (grid) grid.style.display = visible === 0 ? 'none' : '';
+    if (emptySearch) emptySearch.style.display = (visible === 0 && cards.length > 0) ? 'flex' : 'none';
+  }
+</script>

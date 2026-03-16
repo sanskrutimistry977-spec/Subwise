@@ -1,0 +1,190 @@
+/* ==========================================
+   ANALYTICS PAGE
+   ========================================== */
+
+.analytics-container {
+  max-width: 1200px;
+}
+
+.chart-section {
+  background: var(--bg-primary);
+  padding: 1.75rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  margin: 1.5rem 0;
+}
+
+.chart-section h2 {
+  font-size: var(--font-size-xl);
+  color: var(--text-primary);
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+}
+
+.chart-wrapper {
+  max-height: 300px;
+  display: flex;
+  justify-content: center;
+}
+
+.category-table {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.category-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+}
+
+.cat-name {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.cat-count {
+  color: var(--text-secondary);
+}
+
+.cat-cost {
+  font-weight: 700;
+  color: var(--primary-color);
+  min-width: 80px;
+  text-align: right;
+}
+
+/* Health Distribution */
+.health-section {
+  background: var(--bg-primary);
+  padding: 1.75rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  margin: 1.5rem 0;
+}
+
+.health-section h2 {
+  font-size: var(--font-size-xl);
+  color: var(--text-primary);
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+}
+
+.health-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+.health-card {
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  text-align: center;
+  border: 2px solid transparent;
+}
+
+.health-card h3 {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin-bottom: 0.25rem;
+}
+
+.health-card p {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.health-card.excellent { background: #ECFDF5; border-color: #10B981; }
+.health-card.excellent h3 { color: #10B981; }
+.health-card.excellent p { color: #065F46; }
+
+.health-card.good { background: #EFF6FF; border-color: #3B82F6; }
+.health-card.good h3 { color: #3B82F6; }
+.health-card.good p { color: #1E40AF; }
+
+.health-card.fair { background: #FFFBEB; border-color: #F59E0B; }
+.health-card.fair h3 { color: #F59E0B; }
+.health-card.fair p { color: #92400E; }
+
+.health-card.poor { background: #FEF2F2; border-color: #EF4444; }
+.health-card.poor h3 { color: #EF4444; }
+.health-card.poor p { color: #991B1B; }
+
+/* Top Cost */
+.top-cost-section {
+  background: var(--bg-primary);
+  padding: 1.75rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  margin: 1.5rem 0;
+}
+
+.top-cost-section h2 {
+  font-size: var(--font-size-xl);
+  color: var(--text-primary);
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+}
+
+.top-cost-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.top-cost-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  border-left: 4px solid var(--primary-color);
+}
+
+.rank {
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  color: var(--primary-color);
+  min-width: 32px;
+}
+
+.sub-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sub-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sub-category {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.sub-cost {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  .health-grid { grid-template-columns: repeat(2, 1fr); }
+}

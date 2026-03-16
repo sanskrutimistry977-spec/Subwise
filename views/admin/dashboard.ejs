@@ -1,0 +1,74 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<section class="overview">
+  <div class="card">
+    <p>Total Users</p>
+    <h3><%= stats.totalUsers %></h3>
+  </div>
+  <div class="card">
+    <p>Total Subscriptions</p>
+    <h3><%= stats.totalSubscriptions %></h3>
+  </div>
+  <div class="card">
+    <p>Active Subscriptions</p>
+    <h3><%= stats.activeSubs %></h3>
+  </div>
+  <div class="card">
+    <p>Plans in Catalog</p>
+    <h3><%= stats.plans %></h3>
+  </div>
+  <div class="card">
+    <p>Platform Monthly Spend</p>
+    <h3>₹<%= stats.monthlyRevenue || '0.00' %></h3>
+  </div>
+</section>
+
+<section class="recent-users-section">
+  <div class="section-header">
+    <h2>Recent Users</h2>
+    <a href="/admin/users" class="btn-outline btn-sm">View All</a>
+  </div>
+
+  <% if (recentUsers && recentUsers.length > 0) { %>
+  <table class="admin-table">
+    <thead>
+      <tr><th>Name</th><th>Email</th><th>Joined</th></tr>
+    </thead>
+    <tbody>
+      <% recentUsers.forEach(u => { %>
+      <tr>
+        <td><%= u.name %></td>
+        <td><%= u.email %></td>
+        <td><%= new Date(u.createdAt).toLocaleDateString('en-IN') %></td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <% } else { %>
+  <p class="empty-text">No users registered yet.</p>
+  <% } %>
+</section>
+
+<div class="admin-quick-links">
+  <a href="/admin/users" class="admin-link-card">
+    <i class="fas fa-users"></i>
+    <span>Manage Users</span>
+  </a>
+  <a href="/admin/plans" class="admin-link-card">
+    <i class="fas fa-box"></i>
+    <span>Manage Plans</span>
+  </a>
+  <a href="/admin/subscriptions" class="admin-link-card">
+    <i class="fas fa-list"></i>
+    <span>All Subscriptions</span>
+  </a>
+  <a href="/admin/recommendations" class="admin-link-card">
+    <i class="fas fa-star"></i>
+    <span>Recommendations</span>
+  </a> 
+  <a href="/admin/analytics" class="admin-link-card">
+    <i class="fas fa-chart-bar"></i>
+    <span>Platform Analytics</span>
+  </a>
+</div> 
+

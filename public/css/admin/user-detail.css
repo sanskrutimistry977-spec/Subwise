@@ -1,0 +1,258 @@
+/* ============================================================
+   ADMIN USER DETAIL PAGE
+   ============================================================ */
+
+.admin-user-detail { max-width: 1000px; }
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-secondary, #64748b);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+  transition: color 0.15s;
+}
+.back-link:hover { color: var(--primary-color, #0ea5e9); }
+
+/* ── User Hero ── */
+.user-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.user-hero-left { display: flex; align-items: flex-start; gap: 1.25rem; }
+
+.user-big-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.user-hero-info h1 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 0.25rem;
+  letter-spacing: -0.02em;
+}
+
+.user-email,
+.user-joined {
+  font-size: 0.83rem;
+  color: #64748b;
+  margin: 0 0 0.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.user-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+}
+
+.user-badge.active     { background: #d1fae5; color: #065f46; }
+.user-badge.suspended  { background: #fee2e2; color: #991b1b; }
+.user-badge.notif-on   { background: #e0f2fe; color: #0369a1; }
+.user-badge.notif-off  { background: #f1f5f9; color: #64748b; }
+.user-badge.budget-set { background: #fef9c3; color: #854d0e; }
+
+.user-badge i { font-size: 0.45rem; }
+
+.user-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.btn-warning {
+  background: #f59e0b;
+  color: #fff;
+  border: none;
+  padding: 0.45rem 1rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: background 0.15s;
+}
+.btn-warning:hover { background: #d97706; }
+
+.btn-success {
+  background: #10b981;
+  color: #fff;
+  border: none;
+  padding: 0.45rem 1rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: background 0.15s;
+}
+.btn-success:hover { background: #059669; }
+
+/* ── Stats Row ── */
+.user-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.user-stat-card {
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.user-stat-card > i {
+  font-size: 1.1rem;
+  color: #0ea5e9;
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+}
+
+.user-stat-card p {
+  font-size: 0.72rem;
+  color: #64748b;
+  margin: 0 0 0.2rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.user-stat-card h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+/* ── Detail Grid ── */
+.user-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-card {
+  background: #fff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 1.4rem;
+}
+
+.admin-card h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-card h2 i { color: #0ea5e9; font-size: 0.85rem; }
+.admin-card h2 small { font-size: 0.75rem; color: #94a3b8; font-weight: 500; margin-left: 0.3rem; }
+
+.admin-card--full { grid-column: 1 / -1; }
+
+.card-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.card-header-row h2 { margin: 0; }
+
+/* Category list */
+.category-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.category-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.85rem;
+}
+.category-row:last-child { border-bottom: none; }
+
+.cat-name { font-weight: 600; color: #0f172a; }
+.cat-count { font-size: 0.78rem; font-weight: 600; color: #64748b; background: #f1f5f9; padding: 0.15rem 0.6rem; border-radius: 999px; }
+
+/* Renewals list */
+.renewal-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.renewal-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background: #fef9c3;
+  border-radius: 8px;
+  font-size: 0.83rem;
+}
+
+.renewal-item-left { display: flex; flex-direction: column; gap: 0.1rem; }
+.renewal-service { font-weight: 700; color: #0f172a; }
+.renewal-date { font-size: 0.72rem; color: #64748b; }
+.renewal-cost { font-weight: 700; color: #0f172a; }
+
+.no-data-msg { font-size: 0.85rem; color: #94a3b8; margin: 0; font-style: italic; }
+
+/* Category pill in table */
+.cat-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #0ea5e9;
+  background: #e0f2fe;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+}
+
+@media (max-width: 768px) {
+  .user-hero { flex-direction: column; }
+  .user-hero-actions { flex-direction: row; flex-wrap: wrap; }
+  .user-detail-grid { grid-template-columns: 1fr; }
+  .admin-card--full { grid-column: auto; }
+  .user-stats { grid-template-columns: repeat(2, 1fr); }
+}

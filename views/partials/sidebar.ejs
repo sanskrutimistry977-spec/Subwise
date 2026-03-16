@@ -1,0 +1,53 @@
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <i class="fas fa-chart-line"></i> SubWise
+  </div>
+  <ul>
+    <li>
+      <a href="/dashboard" class="<%= active === 'dashboard' ? 'active' : '' %>">
+        <i class="fas fa-home"></i> Dashboard
+      </a>
+    </li>
+    <li>
+      <a href="/subscriptions" class="<%= active === 'subscriptions' ? 'active' : '' %>">
+        <i class="fas fa-list"></i> Subscriptions
+      </a>
+    </li>
+    <li>
+      <a href="/scanner" class="<%= active === 'scanner' ? 'active' : '' %>">
+        <i class="fas fa-magic"></i> AI Scanner
+      </a>
+    </li>
+    <li>
+      <a href="/renewals" class="<%= active === 'renewals' ? 'active' : '' %>">
+        <i class="fas fa-calendar-check"></i> Renewals
+      </a>
+    </li>
+    <li>
+      <a href="/analytics" class="<%= active === 'analytics' ? 'active' : '' %>">
+        <i class="fas fa-chart-line"></i> Analytics
+      </a>
+    </li>
+    <li>
+      <a href="/notifications" class="<%= active === 'notifications' ? 'active' : '' %>">
+        <i class="fas fa-bell"></i> Notifications
+      </a>
+    </li>
+    <li>
+      <a href="/recommendations" class="<%= active === 'recommendations' ? 'active' : '' %>">
+        <i class="fas fa-lightbulb"></i> Recommendations
+      </a>
+    </li>
+    <li>
+      <a href="/profile" class="<%= active === 'profile' ? 'active' : '' %>">
+        <i class="fas fa-user"></i> Profile
+      </a>
+    </li>
+  </ul>
+
+  <div class="sidebar-footer">
+    <a href="/logout" class="sidebar-logout" onclick="return confirm('Sign out of SubWise?')">
+      <i class="fas fa-sign-out-alt"></i> Sign Out
+    </a>
+  </div>
+</aside>

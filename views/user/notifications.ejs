@@ -1,0 +1,104 @@
+<link rel="stylesheet" href="/css/notifications.css">
+
+<div class="notif-page">
+
+  <div class="notif-page__header">
+    <div>
+      <h2>Notifications</h2>
+      <p>
+        <% if (unreadCount > 0) { %>
+          <span class="notif-page__unread-count"><%= unreadCount %> unread</span>
+        <% } else { %>
+          All caught up!
+        <% } %>
+      </p>
+    </div>
+    <% if (unreadCount > 0) { %>
+    <form action="/notifications/read-all" method="POST">
+      <button class="btn-outline btn-sm">
+        <i class="fas fa-check-double"></i> Mark all read
+      </button>
+    </form>
+    <% } %>
+  </div>
+
+  <% if (notifications.length === 0) { %>
+  <div class="notif-page__empty">
+    <i class="fas fa-bell-slash"></i>
+    <h3>No notifications yet</h3>
+    <p>We'll alert you here about upcoming renewals, budget warnings, scan results, and more.</p>
+  </div>
+
+  <% } else { %>
+  <div class="notif-list">
+    <%
+      const _iconMap = {
+        renewal:    'fa-calendar-check',
+        budget:     'fa-wallet',
+        inactivity: 'fa-moon',
+        system:     'fa-bullhorn',
+        scan:       'fa-magic',
+      };
+      const _colorMap = {
+        renewal:    'var(--primary-color)',
+        budget:     'var(--warning-color)',
+        inactivity: 'var(--accent-purple)',
+        system:     'var(--text-secondary)',
+        scan:       'var(--accent-emerald)',
+      };
+    %>
+    <% notifications.forEach(n => { %>
+    <div class="notif-item <%= n.isRead ? 'notif-item--read' : '' %>" data-id="<%= n._id %>">
+
+      <div class="notif-item__icon" style="color: <%= _colorMap[n.type] || _colorMap.system %>">
+        <i class="fas <%= _iconMap[n.type] || 'fa-bell' %>"></i>
+      </div>
+
+      <div class="notif-item__body">
+        <div class="notif-item__title"><%= n.title %></div>
+        <div class="notif-item__message"><%= n.message %></div>
+        <div class="notif-item__time">
+          <%= new Date(n.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %>
+          &middot;
+          <%= new Date(n.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) %>
+        </div>
+      </div>
+
+      <% if (!n.isRead) { %><div class="notif-item__dot"></div><% } %>
+
+      <% if (n.linkedId) { %>
+      <a href="/subscriptions/<%= n.linkedId %>" class="notif-item__link" title="View subscription">
+        <i class="fas fa-arrow-right"></i>
+      </a>
+      <% } %>
+
+    </div>
+    <% }) %>
+  </div>
+  <% } %>
+
+</div>
+
+<script>
+// Clicking any unread notification marks it read inline (no page reload needed)
+document.querySelectorAll('.notif-item:not(.notif-item--read)').forEach(el => {
+  el.addEventListener('click', function(e) {
+    // Don't intercept the "View subscription" arrow link
+    if (e.target.closest('.notif-item__link')) return;
+
+    const id = this.dataset.id;
+    fetch('/notifications/read/' + id, { method: 'POST' }).catch(() => {});
+
+    this.classList.add('notif-item--read');
+    this.querySelector('.notif-item__dot')?.remove();
+
+    // Update topbar badge count if it exists
+    const badge = document.getElementById('notifBadge');
+    if (badge) {
+      const n = parseInt(badge.textContent) || 0;
+      if (n <= 1) badge.style.display = 'none';
+      else badge.textContent = n - 1;
+    }
+  });
+});
+</script>

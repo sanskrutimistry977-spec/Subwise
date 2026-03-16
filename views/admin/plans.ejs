@@ -1,0 +1,253 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<div class="admin-section">
+  <div class="section-header">
+    <h2>Plans Catalog (<%= plans.length %>)</h2>
+    <button class="btn-primary" onclick="document.getElementById('addPlanModal').style.display='flex'">
+      <i class="fas fa-plus"></i> Add Plan
+    </button>
+  </div>
+
+  <% if (plans.length > 0) { %>
+  <div class="plans-admin-grid">
+    <% plans.forEach(plan => { %>
+    <div class="plan-admin-card" data-plan-id="<%= plan._id %>">
+      <div class="plan-admin-header">
+        <h3><%= plan.name %></h3>
+        <span class="plan-category"><%= plan.category %></span>
+        <% if (plan.featured) { %><span class="badge-featured">⭐ Featured</span><% } %>
+      </div>
+      <p class="plan-pricing"><%= plan.pricing %></p>
+      <p class="plan-desc"><%= plan.description.substring(0, 80) %>...</p>
+      <div class="plan-admin-actions">
+        <button class="btn-sm btn-outline" onclick="editPlan('<%= plan._id %>',
+          '<%= plan.name.replace(/'/g, "\\'") %>',
+          '<%= plan.category %>',
+          '<%= plan.description.replace(/'/g, "\\'").substring(0, 200) %>',
+          '<%= plan.pricing.replace(/'/g, "\\'") %>',
+          '<%= plan.defaultCost %>',
+          '<%= plan.rating %>',
+          '<%= (plan.websiteUrl||'').replace(/'/g, "\\'") %>',
+          '<%= (plan.imageUrl||'').replace(/'/g, "\\'") %>',
+          '<%= (plan.tags||[]).join(', ').replace(/'/g, "\\'") %>',
+          <%= plan.featured %>,
+          <%= plan.isActive %>
+        )">
+          <i class="fas fa-edit"></i> Edit
+        </button>
+        <button class="btn-sm btn-danger" onclick="deletePlan('<%= plan._id %>')">
+          <i class="fas fa-trash"></i> Delete
+        </button>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+  <% } else { %>
+  <div class="empty-state">
+    <i class="fas fa-box-open"></i>
+    <p>No plans in catalog. Add some for users to see in Recommendations.</p>
+  </div>
+  <% } %>
+</div>
+
+<!-- Add Plan Modal -->
+<div id="addPlanModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Add Plan to Catalog</h3>
+      <button onclick="document.getElementById('addPlanModal').style.display='none'" class="modal-close">&times;</button>
+    </div>
+    <form id="addPlanForm">
+      <div class="form-group">
+        <label>Plan Name *</label>
+        <input type="text" name="name" required placeholder="e.g., Netflix Premium">
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <select name="category" required>
+          <% categories.forEach(c => { %>
+          <option value="<%= c %>"><%= c %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Description *</label>
+        <textarea name="description" required rows="2"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Pricing Display *</label>
+        <input type="text" name="pricing" required placeholder="e.g., Free / ₹649/mo Pro">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Default Cost (₹)</label>
+          <input type="number" name="defaultCost" value="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Rating</label>
+          <input type="number" name="rating" value="4.0" min="0" max="5" step="0.1">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Website URL</label>
+        <input type="url" name="websiteUrl" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>Image URL</label>
+        <input type="url" name="imageUrl" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>Tags (comma-separated)</label>
+        <input type="text" name="tags" placeholder="e.g., Streaming, HD, Family">
+      </div>
+      <div class="form-group">
+        <label>
+          <input type="checkbox" name="featured" value="true"> Mark as Featured
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" onclick="document.getElementById('addPlanModal').style.display='none'" class="btn-outline">Cancel</button>
+        <button type="submit" class="btn-primary">Add Plan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Plan Modal -->
+<div id="editPlanModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>Edit Plan</h3>
+      <button onclick="document.getElementById('editPlanModal').style.display='none'" class="modal-close">&times;</button>
+    </div>
+    <form id="editPlanForm">
+      <input type="hidden" id="editPlanId">
+      <div class="form-group">
+        <label>Plan Name *</label>
+        <input type="text" id="editPlanName" required>
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <select id="editPlanCategory" required>
+          <% categories.forEach(c => { %>
+          <option value="<%= c %>"><%= c %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Description *</label>
+        <textarea id="editPlanDescription" required rows="2"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Pricing Display *</label>
+        <input type="text" id="editPlanPricing" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Default Cost (₹)</label>
+          <input type="number" id="editPlanDefaultCost" min="0">
+        </div>
+        <div class="form-group">
+          <label>Rating</label>
+          <input type="number" id="editPlanRating" min="0" max="5" step="0.1">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Website URL</label>
+        <input type="url" id="editPlanWebsite">
+      </div>
+      <div class="form-group">
+        <label>Image URL</label>
+        <input type="url" id="editPlanImage">
+      </div>
+      <div class="form-group">
+        <label>Tags (comma-separated)</label>
+        <input type="text" id="editPlanTags">
+      </div>
+      <div class="form-group" style="display:flex; gap:20px;">
+        <label><input type="checkbox" id="editPlanFeatured"> Featured</label>
+        <label><input type="checkbox" id="editPlanIsActive"> Visible to Users</label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" onclick="document.getElementById('editPlanModal').style.display='none'" class="btn-outline">Cancel</button>
+        <button type="submit" class="btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.getElementById('addPlanForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const formData = new FormData(form);
+    const body = Object.fromEntries(formData.entries());
+    if (body.tags) body.tags = body.tags.split(',').map(t => t.trim()).filter(Boolean);
+    body.featured = body.featured === 'true';
+
+    const res = await fetch('/admin/plans', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.message || 'Error adding plan');
+    }
+  });
+
+  function editPlan(id, name, category, description, pricing, defaultCost, rating, websiteUrl, imageUrl, tags, featured, isActive) {
+    document.getElementById('editPlanId').value = id;
+    document.getElementById('editPlanName').value = name;
+    document.getElementById('editPlanCategory').value = category;
+    document.getElementById('editPlanDescription').value = description;
+    document.getElementById('editPlanPricing').value = pricing;
+    document.getElementById('editPlanDefaultCost').value = defaultCost;
+    document.getElementById('editPlanRating').value = rating;
+    document.getElementById('editPlanWebsite').value = websiteUrl;
+    document.getElementById('editPlanImage').value = imageUrl;
+    document.getElementById('editPlanTags').value = tags;
+    document.getElementById('editPlanFeatured').checked = featured;
+    document.getElementById('editPlanIsActive').checked = isActive;
+    document.getElementById('editPlanModal').style.display = 'flex';
+  }
+
+  document.getElementById('editPlanForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editPlanId').value;
+    const body = {
+      name: document.getElementById('editPlanName').value,
+      category: document.getElementById('editPlanCategory').value,
+      description: document.getElementById('editPlanDescription').value,
+      pricing: document.getElementById('editPlanPricing').value,
+      defaultCost: parseFloat(document.getElementById('editPlanDefaultCost').value) || 0,
+      rating: parseFloat(document.getElementById('editPlanRating').value) || 0,
+      websiteUrl: document.getElementById('editPlanWebsite').value || null,
+      imageUrl: document.getElementById('editPlanImage').value || null,
+      tags: document.getElementById('editPlanTags').value.split(',').map(t => t.trim()).filter(Boolean),
+      featured: document.getElementById('editPlanFeatured').checked,
+      isActive: document.getElementById('editPlanIsActive').checked
+    };
+
+    const res = await fetch(`/admin/plans/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.success) {
+      location.reload();
+    } else {
+      alert(data.message || 'Error updating plan');
+    }
+  });
+
+  async function deletePlan(id) {
+    if (!confirm('Delete this plan from the catalog?')) return;
+    const res = await fetch(`/admin/plans/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) document.querySelector(`[data-plan-id="${id}"]`)?.remove();
+  }
+</script>

@@ -1,0 +1,314 @@
+<!-- Onboarding Banner (only when 0 subscriptions) -->
+<% if (stats.total === 0) { %>
+<div class="onboarding-banner" id="onboardingBanner">
+  <button class="onboarding-dismiss" onclick="dismissOnboarding()" title="Dismiss">
+    <i class="fas fa-times"></i>
+  </button>
+  <div class="onboarding-icon">🚀</div>
+  <div class="onboarding-content">
+    <h2>Welcome to SubWise, <%= user.name.split(' ')[0] %>!</h2>
+    <p>Let's get your subscriptions organised in 3 simple steps.</p>
+    <div class="onboarding-steps">
+      <div class="onboarding-step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <strong>Add your first subscription</strong>
+          <span>Netflix, Spotify, AWS — anything you pay for regularly.</span>
+        </div>
+      </div>
+      <div class="onboarding-step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <strong>Set a monthly budget</strong>
+          <span>We'll warn you when you're close to your limit.</span>
+        </div>
+      </div>
+      <div class="onboarding-step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <strong>Log usage daily</strong>
+          <span>We'll surface low-value subs to cancel.</span>
+        </div>
+      </div>
+    </div>
+    <div class="onboarding-ctas">
+      <a href="/subscriptions/add" class="btn-primary">
+        <i class="fas fa-plus-circle"></i> Add First Subscription
+      </a>
+      <a href="/scanner" class="btn-outline">
+        <i class="fas fa-magic"></i> Scan a Receipt
+      </a>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<!-- Stat Cards -->
+<section class="overview">
+  <div class="card">
+    <div class="card-icon card-icon--blue"><i class="fas fa-layer-group"></i></div>
+    <p>Total Subscriptions</p>
+    <h3><%= stats.total %></h3>
+    <span class="card-trend card-trend--neutral"><%= stats.activeCount %> active</span>
+  </div>
+  <div class="card">
+    <div class="card-icon card-icon--purple"><i class="fas fa-wallet"></i></div>
+    <p>Monthly Spending</p>
+    <h3>₹<%= stats.totalCost %></h3>
+    <% if (budgetLimit) { %>
+      <span class="card-trend card-trend--<%= budgetStatus === 'ok' ? 'neutral' : 'down' %>">
+        <%= budgetPct %>% of budget
+      </span>
+    <% } else { %>
+      <span class="card-trend card-trend--neutral"><a href="/profile" style="color:inherit;text-decoration:none;">Set budget</a></span>
+    <% } %>
+  </div>
+  <div class="card">
+    <div class="card-icon card-icon--green"><i class="fas fa-check-circle"></i></div>
+    <p>Active Subscriptions</p>
+    <h3><%= stats.activeCount %></h3>
+    <span class="card-trend card-trend--neutral"><%= stats.total - stats.activeCount %> paused/cancelled</span>
+  </div>
+  <div class="card">
+    <div class="card-icon card-icon--orange"><i class="fas fa-heartbeat"></i></div>
+    <p>Avg Health Score</p>
+    <h3><%= stats.avgHealthScore %>%</h3>
+    <span class="card-trend card-trend--<%= stats.avgHealthScore >= 60 ? 'up' : 'down' %>">
+      <%= stats.avgHealthScore >= 75 ? 'Excellent' : stats.avgHealthScore >= 50 ? 'Moderate' : 'Needs review' %>
+    </span>
+  </div>
+</section>
+
+<!-- Budget Warning Banner -->
+<% if (budgetLimit && budgetStatus !== 'ok') { %>
+<div class="budget-banner budget-banner--<%= budgetStatus %>">
+  <div class="budget-banner-icon"><%= budgetStatus === 'exceeded' ? '🚨' : '⚠️' %></div>
+  <div class="budget-banner-text">
+    <strong><%= budgetStatus === 'exceeded' ? 'Budget Exceeded!' : 'Budget Warning' %></strong>
+    You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
+    <strong>₹<%= budgetLimit %></strong> budget (<%= budgetPct %>%).
+    <% if (budgetStatus === 'exceeded') { %> Consider pausing some subscriptions. <% } %>
+  </div>
+  <a href="/subscriptions" class="budget-banner-btn">Review</a>
+</div>
+<% } %>
+
+<!-- Budget Progress -->
+<% if (budgetLimit) { %>
+<section class="budget-section">
+  <div class="budget-header">
+    <div>
+      <h2><i class="fas fa-wallet"></i> Monthly Budget</h2>
+      <p class="budget-subtitle">₹<%= monthlySpent.toFixed(0) %> of ₹<%= budgetLimit %> used</p>
+    </div>
+    <a href="/profile" class="budget-edit-btn"><i class="fas fa-edit"></i> Edit</a>
+  </div>
+  <div class="budget-track">
+    <div class="budget-fill budget-fill--<%= budgetStatus %>" style="width:<%= Math.min(budgetPct, 100) %>%"></div>
+  </div>
+  <div class="budget-labels">
+    <span>₹0</span>
+    <span class="budget-pct-label budget-pct--<%= budgetStatus %>"><%= budgetPct %>%</span>
+    <span>₹<%= budgetLimit %></span>
+  </div>
+</section>
+<% } else { %>
+<section class="budget-section budget-section--empty">
+  <i class="fas fa-wallet"></i>
+  <div><strong>Set a monthly budget</strong> to track spending and get alerts.</div>
+  <a href="/profile" class="budget-set-btn">Set Budget</a>
+</section>
+<% } %>
+
+<!-- Upcoming Renewals Alert -->
+<% if (upcoming && upcoming.length > 0) { %>
+<section class="alerts">
+  <h2><i class="fas fa-bell"></i> Renewal Alerts</h2>
+  <ul>
+    <% upcoming.forEach(sub => {
+      const days = sub.daysUntilBilling;
+      const cls = days <= 1 ? 'red' : days <= 3 ? 'orange' : 'green';
+    %>
+    <li class="<%= cls %>">
+      <strong><%= sub.serviceName %></strong> —
+      ₹<%= sub.cost %> due <%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN') %>
+      <% if (days !== null) { %>(<%= days %> day<%= days !== 1 ? 's' : '' %>)<% } %>
+    </li>
+    <% }) %>
+  </ul>
+</section>
+<% } %>
+
+<!-- Charts -->
+<section class="analytics">
+  <div class="chart-card chart-card--wide">
+    <h2><i class="fas fa-chart-line"></i> 6-Month Spending Trend</h2>
+    <% if (trendData && trendData.values.some(v => v > 0)) { %>
+    <div class="chart-wrapper-tall">
+      <canvas id="trendChart"></canvas>
+    </div>
+    <% } else { %>
+    <div class="chart-empty"><i class="fas fa-chart-line"></i><p>Add subscriptions to see your spending trend</p></div>
+    <% } %>
+  </div>
+  <div class="chart-card">
+    <h2><i class="fas fa-chart-pie"></i> By Category</h2>
+    <canvas id="categoryChart"></canvas>
+  </div>
+  <div class="chart-card">
+    <h2><i class="fas fa-heartbeat"></i> Health Scores</h2>
+    <canvas id="healthChart"></canvas>
+  </div>
+</section>
+
+<!-- Recent Subscriptions -->
+<section class="subscriptions">
+  <div class="sub-header">
+    <h2>Recent Subscriptions</h2>
+    <a href="/subscriptions" class="btn-outline btn-sm">View All</a>
+  </div>
+
+  <% if (recentSubscriptions && recentSubscriptions.length > 0) { %>
+  <div class="subscription-grid">
+    <% recentSubscriptions.forEach(sub => {
+      const healthLevel = sub.healthScore >= 80 ? 'excellent' : sub.healthScore >= 60 ? 'good' : sub.healthScore >= 40 ? 'fair' : 'poor';
+    %>
+    <div class="subscription-card" data-id="<%= sub._id %>">
+      <div class="sub-card-header">
+        <div>
+          <h3 class="sub-card-title"><%= sub.serviceName %></h3>
+          <div class="sub-card-plan"><%= sub.planName %> &middot; <%= sub.category %></div>
+        </div>
+        <div class="sub-card-cost">
+          <span class="sub-card-cost-amount">₹<%= sub.cost %></span>
+          <span class="sub-card-cost-cycle">/ <%= sub.billingCycle %></span>
+        </div>
+      </div>
+
+      <div class="sub-card-meta">
+        <div class="sub-card-row">
+          <span class="sub-card-row-label"><i class="fas fa-calendar-alt" style="width:14px"></i> Next billing</span>
+          <span class="sub-card-row-value"><%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'}) %></span>
+        </div>
+        <div class="sub-card-row">
+          <span class="sub-card-row-label"><i class="fas fa-circle" style="width:14px;font-size:0.5rem"></i> Status</span>
+          <span class="badge <%= sub.status.toLowerCase() %>"><%= sub.status %></span>
+        </div>
+      </div>
+
+      <div class="sub-card-health">
+        <div class="sub-card-health-row">
+          <span>Health Score</span>
+          <span style="color:<%= healthLevel === 'excellent' ? '#10b981' : healthLevel === 'good' ? '#0ea5e9' : healthLevel === 'fair' ? '#f59e0b' : '#ef4444' %>;font-weight:700"><%= sub.healthScore %>%</span>
+        </div>
+        <div class="sub-card-health-bar">
+          <div class="sub-card-health-fill health-<%= healthLevel %>" style="width:<%= sub.healthScore %>%"></div>
+        </div>
+      </div>
+
+      <div class="sub-card-actions">
+        <a href="/subscriptions/<%= sub._id %>" class="btn-sm btn-outline"><i class="fas fa-eye"></i> View</a>
+        <a href="/subscriptions/<%= sub._id %>/edit" class="btn-sm btn-outline"><i class="fas fa-edit"></i> Edit</a>
+        <button class="btn-sm btn-danger" onclick="deleteSubscription('<%= sub._id %>', this)"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+    <% }) %>
+  </div>
+  <% } else { %>
+  <div class="empty-state">
+    <i class="fas fa-layer-group"></i>
+    <h3>No Subscriptions Yet</h3>
+    <p>Start tracking what you pay for each month.</p>
+    <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;margin-top:1rem">
+      <a href="/subscriptions/add" class="btn-primary"><i class="fas fa-plus-circle"></i> Add Manually</a>
+      <a href="/scanner" class="btn-outline"><i class="fas fa-magic"></i> Scan a Receipt</a>
+    </div>
+  </div>
+  <% } %>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  async function deleteSubscription(id, btn) {
+    if (!confirm('Delete this subscription?')) return;
+    try {
+      const res  = await fetch('/subscriptions/api/' + id, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) {
+        const card = btn.closest('.subscription-card');
+        card.style.transition = 'opacity 0.3s, transform 0.3s';
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.95)';
+        setTimeout(() => card.remove(), 300);
+        showToast('Subscription deleted');
+      } else { showToast(data.message || 'Error', 'error'); }
+    } catch { showToast('Network error', 'error'); }
+  }
+
+  <% if (trendData && trendData.values.some(v => v > 0)) { %>
+  (function() {
+    const ctx = document.getElementById('trendChart');
+    if (!ctx) return;
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: <%- JSON.stringify(trendData.labels) %>,
+        datasets: [{
+          label: 'Monthly Spend (₹)',
+          data: <%- JSON.stringify(trendData.values) %>,
+          borderColor: '#0ea5e9',
+          backgroundColor: 'rgba(14,165,233,0.08)',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#0ea5e9',
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          tension: 0.35,
+          fill: true,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ₹' + ctx.parsed.y.toFixed(0) } } },
+        scales: {
+          y: { beginAtZero: true, ticks: { callback: v => '₹' + v, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
+          x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  })();
+  <% } %>
+
+  fetch('/analytics/api/data').then(r => r.json()).then(data => {
+    if (!data.success) return;
+    const colors = ['#0EA5E9','#8B5CF6','#10B981','#F59E0B','#EF4444','#3B82F6','#EC4899','#14B8A6'];
+
+    const catCtx = document.getElementById('categoryChart');
+    if (catCtx && data.data.categories.length > 0) {
+      new Chart(catCtx, {
+        type: 'doughnut',
+        data: { labels: data.data.categories, datasets: [{ data: data.data.costs, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+      });
+    }
+
+    const healthCtx = document.getElementById('healthChart');
+    if (healthCtx && data.data.healthDistribution) {
+      const hd = data.data.healthDistribution;
+      new Chart(healthCtx, {
+        type: 'bar',
+        data: { labels: ['Excellent','Good','Fair','Poor'], datasets: [{ data: [hd.excellent,hd.good,hd.fair,hd.poor], backgroundColor: ['#10B981','#0EA5E9','#F59E0B','#EF4444'], borderRadius: 6 }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+      });
+    }
+  }).catch(() => {});
+
+  function dismissOnboarding() {
+    const banner = document.getElementById('onboardingBanner');
+    if (banner) {
+      banner.style.opacity = '0';
+      banner.style.transform = 'translateY(-8px)';
+      banner.style.transition = 'all 0.3s ease';
+      setTimeout(() => banner.remove(), 300);
+    }
+  }
+</script>

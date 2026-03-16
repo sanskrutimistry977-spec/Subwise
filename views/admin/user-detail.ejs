@@ -1,0 +1,194 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/css/admin/user-detail.css">
+
+<div class="admin-user-detail">
+
+  <!-- Back link -->
+  <a href="/admin/users" class="back-link">
+    <i class="fas fa-arrow-left"></i> Back to Users
+  </a>
+
+  <!-- User Hero -->
+  <div class="user-hero">
+    <div class="user-hero-left">
+      <img src="https://ui-avatars.com/api/?name=<%= encodeURIComponent(targetUser.name) %>&background=0EA5E9&color=fff&size=80&rounded=true"
+           alt="<%= targetUser.name %>" class="user-big-avatar">
+      <div class="user-hero-info">
+        <h1><%= targetUser.name %></h1>
+        <p class="user-email"><i class="fas fa-envelope"></i> <%= targetUser.email %></p>
+        <p class="user-joined"><i class="fas fa-calendar-alt"></i> Joined <%= new Date(targetUser.createdAt).toLocaleDateString('en-IN', { day:'numeric', month:'long', year:'numeric' }) %></p>
+        <div class="user-badges">
+          <span class="user-badge <%= targetUser.isActive ? 'active' : 'suspended' %>">
+            <i class="fas fa-circle"></i> <%= targetUser.isActive ? 'Active Account' : 'Suspended' %>
+          </span>
+          <% if (targetUser.notificationsEnabled) { %>
+          <span class="user-badge notif-on"><i class="fas fa-bell"></i> Notifications On</span>
+          <% } else { %>
+          <span class="user-badge notif-off"><i class="fas fa-bell-slash"></i> Notifications Off</span>
+          <% } %>
+          <% if (targetUser.budgetLimit) { %>
+          <span class="user-badge budget-set"><i class="fas fa-wallet"></i> Budget: ₹<%= targetUser.budgetLimit %>/mo</span>
+          <% } %>
+        </div>
+      </div>
+    </div>
+    <div class="user-hero-actions">
+      <button onclick="toggleUser('<%= targetUser._id %>', <%= targetUser.isActive %>)"
+              class="btn-sm <%= targetUser.isActive ? 'btn-warning' : 'btn-success' %>">
+        <i class="fas fa-<%= targetUser.isActive ? 'ban' : 'check' %>"></i>
+        <%= targetUser.isActive ? 'Suspend User' : 'Activate User' %>
+      </button>
+      <button onclick="deleteUser('<%= targetUser._id %>')" class="btn-sm btn-danger">
+        <i class="fas fa-trash"></i> Delete User
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="user-stats">
+    <div class="user-stat-card">
+      <i class="fas fa-box-open"></i>
+      <div>
+        <p>Total Subs</p>
+        <h3><%= stats.total %></h3>
+      </div>
+    </div>
+    <div class="user-stat-card">
+      <i class="fas fa-check-circle" style="color:#10b981"></i>
+      <div>
+        <p>Active</p>
+        <h3><%= stats.activeCount %></h3>
+      </div>
+    </div>
+    <div class="user-stat-card">
+      <i class="fas fa-rupee-sign" style="color:#0ea5e9"></i>
+      <div>
+        <p>Monthly Spend</p>
+        <h3>₹<%= stats.totalMonthly %></h3>
+      </div>
+    </div>
+    <div class="user-stat-card">
+      <i class="fas fa-chart-line" style="color:#8b5cf6"></i>
+      <div>
+        <p>Yearly Projection</p>
+        <h3>₹<%= stats.yearlyProjection %></h3>
+      </div>
+    </div>
+    <div class="user-stat-card">
+      <i class="fas fa-heartbeat" style="color:#f59e0b"></i>
+      <div>
+        <p>Avg Health</p>
+        <h3><%= stats.avgHealth %>%</h3>
+      </div>
+    </div>
+  </div>
+
+  <div class="user-detail-grid">
+
+    <!-- Category Breakdown -->
+    <% if (categoryBreakdown.length > 0) { %>
+    <div class="admin-card">
+      <h2><i class="fas fa-tags"></i> Categories Used</h2>
+      <div class="category-list">
+        <% categoryBreakdown.forEach(cat => { %>
+        <div class="category-row">
+          <span class="cat-name"><%= cat.name %></span>
+          <span class="cat-count"><%= cat.count %> sub<%= cat.count !== 1 ? 's' : '' %></span>
+        </div>
+        <% }) %>
+      </div>
+    </div>
+    <% } %>
+
+    <!-- Upcoming Renewals -->
+    <div class="admin-card">
+      <h2><i class="fas fa-clock"></i> Upcoming Renewals <small>(7 days)</small></h2>
+      <% if (upcoming.length > 0) { %>
+      <div class="renewal-list">
+        <% upcoming.forEach(sub => { %>
+        <div class="renewal-item">
+          <div class="renewal-item-left">
+            <span class="renewal-service"><%= sub.serviceName %></span>
+            <span class="renewal-date"><%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN', { day:'numeric', month:'short' }) %></span>
+          </div>
+          <span class="renewal-cost">₹<%= sub.cost %></span>
+        </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <p class="no-data-msg">No renewals due in the next 7 days.</p>
+      <% } %>
+    </div>
+
+  </div>
+
+  <!-- Subscriptions Table -->
+  <div class="admin-card admin-card--full">
+    <div class="card-header-row">
+      <h2><i class="fas fa-list"></i> All Subscriptions (<%= stats.total %>)</h2>
+    </div>
+
+    <% if (subscriptions.length > 0) { %>
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Category</th>
+          <th>Cost</th>
+          <th>Billing</th>
+          <th>Status</th>
+          <th>Next Billing</th>
+          <th>Health</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% subscriptions.forEach(sub => { %>
+        <tr>
+          <td>
+            <strong><%= sub.serviceName %></strong>
+            <% if (sub.planName && sub.planName !== 'Standard') { %>
+            <br><small style="color:#64748b"><%= sub.planName %></small>
+            <% } %>
+          </td>
+          <td><span class="cat-pill"><%= sub.category %></span></td>
+          <td>₹<%= sub.cost %> <small style="color:#94a3b8">/ <%= sub.billingCycle %></small></td>
+          <td><%= sub.billingCycle %></td>
+          <td><span class="status-badge <%= sub.status.toLowerCase() %>"><%= sub.status %></span></td>
+          <td><%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) %></td>
+          <td>
+            <span style="font-weight:700;color:<%= sub.healthScore >= 60 ? '#10b981' : sub.healthScore >= 40 ? '#f59e0b' : '#ef4444' %>">
+              <%= sub.healthScore %>%
+            </span>
+          </td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% } else { %>
+    <div class="empty-state" style="border:none;padding:1.5rem;">
+      <i class="fas fa-inbox"></i>
+      <p>This user has no subscriptions yet.</p>
+    </div>
+    <% } %>
+  </div>
+
+</div>
+
+<script>
+  async function toggleUser(id, currentStatus) {
+    const action = currentStatus ? 'Suspend' : 'Activate';
+    if (!confirm(`${action} this user?`)) return;
+    const res = await fetch(`/admin/users/${id}/toggle`, { method: 'PATCH' });
+    const data = await res.json();
+    if (data.success) location.reload();
+    else alert('Error updating user status.');
+  }
+
+  async function deleteUser(id) {
+    if (!confirm('Delete this user and ALL their data? This cannot be undone.')) return;
+    const res = await fetch(`/admin/users/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) window.location.href = '/admin/users';
+    else alert('Error deleting user.');
+  }
+</script>

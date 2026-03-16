@@ -1,0 +1,148 @@
+<header class="topbar" id="topbar">
+  <div class="topbar-left">
+    <!-- Mobile menu toggle (inside topbar for clean layout) -->
+    <button class="topbar-hamburger" id="sidebarToggle" aria-label="Toggle menu">
+      <i class="fas fa-bars"></i>
+    </button>
+    <h1 class="topbar-title"><%= title %></h1>
+  </div>
+
+  <div class="topbar-right">
+
+    <!-- Quick Add button -->
+    <a href="/subscriptions/add" class="topbar-add-btn" title="Add Subscription">
+      <i class="fas fa-plus"></i>
+      <span>Add</span>
+    </a>
+
+    <!-- Notification Bell -->
+    <div class="notif-bell-wrap" id="notifBellWrap">
+      <button class="notif-bell-btn" id="notifBellBtn" aria-label="Notifications" type="button">
+        <i class="fas fa-bell"></i>
+        <span class="notif-bell-badge" id="notifBadge" style="display:none">0</span>
+      </button>
+
+      <div class="notif-dropdown" id="notifDropdown" aria-hidden="true">
+        <div class="notif-dropdown__header">
+          <span>Notifications</span>
+          <a href="/notifications">View all</a>
+        </div>
+        <div class="notif-dropdown__list" id="notifDropdownList">
+          <div class="notif-dropdown__loading">Loading…</div>
+        </div>
+        <div class="notif-dropdown__footer">
+          <a href="/notifications">See all notifications →</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- User avatar + name -->
+    <% if (user) { %>
+    <a href="/profile" class="topbar-user" title="Profile">
+      <img
+        src="https://ui-avatars.com/api/?name=<%= encodeURIComponent(user.name) %>&background=0EA5E9&color=fff&size=40"
+        alt="<%= user.name %>"
+        class="avatar">
+      <span class="topbar-username"><%= user.name.split(' ')[0] %></span>
+    </a>
+    <% } %>
+
+  </div>
+</header>
+
+<script>
+(function () {
+  const bellBtn  = document.getElementById('notifBellBtn');
+  const dropdown = document.getElementById('notifDropdown');
+  const listEl   = document.getElementById('notifDropdownList');
+  const badge    = document.getElementById('notifBadge');
+
+  const TYPE_ICONS = {
+    renewal:    'fa-calendar-check',
+    budget:     'fa-wallet',
+    inactivity: 'fa-moon',
+    system:     'fa-bullhorn',
+    scan:       'fa-magic',
+  };
+  const TYPE_COLORS = {
+    renewal:    'var(--primary-color)',
+    budget:     'var(--warning-color)',
+    inactivity: 'var(--accent-purple)',
+    system:     'var(--text-secondary)',
+    scan:       'var(--accent-emerald)',
+  };
+
+  function loadBadge() {
+    fetch('/notifications/data')
+      .then(r => r.json())
+      .then(data => {
+        if (data.unreadCount > 0) {
+          badge.textContent = data.unreadCount > 99 ? '99+' : data.unreadCount;
+          badge.style.display = 'flex';
+        } else {
+          badge.style.display = 'none';
+        }
+      })
+      .catch(() => {});
+  }
+
+  function renderList(notifications) {
+    if (!notifications || notifications.length === 0) {
+      listEl.innerHTML = '<div class="notif-dropdown__empty"><i class="fas fa-bell-slash"></i><p>No notifications yet.</p></div>';
+      return;
+    }
+    listEl.innerHTML = notifications.map(n => `
+      <div class="notif-dropdown__item ${n.isRead ? 'notif-dropdown__item--read' : ''}"
+           data-id="${n._id}" data-linked="${n.linkedId || ''}">
+        <span class="notif-dropdown__icon" style="color:${TYPE_COLORS[n.type] || TYPE_COLORS.system}">
+          <i class="fas ${TYPE_ICONS[n.type] || 'fa-bell'}"></i>
+        </span>
+        <span class="notif-dropdown__body">
+          <span class="notif-dropdown__title">${n.title}</span>
+          <span class="notif-dropdown__msg">${n.message}</span>
+        </span>
+        ${!n.isRead ? '<span class="notif-dropdown__dot"></span>' : ''}
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('.notif-dropdown__item').forEach(el => {
+      el.addEventListener('click', () => {
+        const id     = el.dataset.id;
+        const linked = el.dataset.linked;
+        if (!el.classList.contains('notif-dropdown__item--read')) {
+          fetch('/notifications/read/' + id, { method: 'POST' }).catch(() => {});
+          el.classList.add('notif-dropdown__item--read');
+          el.querySelector('.notif-dropdown__dot')?.remove();
+          const cur = parseInt(badge.textContent) || 0;
+          if (cur <= 1) badge.style.display = 'none';
+          else badge.textContent = cur - 1;
+        }
+        if (linked) window.location.href = '/subscriptions/' + linked;
+      });
+    });
+  }
+
+  let fetched = false;
+  bellBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isOpen = dropdown.classList.toggle('notif-dropdown--open');
+    dropdown.setAttribute('aria-hidden', String(!isOpen));
+    if (isOpen && !fetched) {
+      fetched = true;
+      fetch('/notifications/data')
+        .then(r => r.json())
+        .then(data => renderList(data.notifications))
+        .catch(() => { listEl.innerHTML = '<div class="notif-dropdown__empty">Could not load.</div>'; });
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('notifBellWrap')?.contains(e.target)) {
+      dropdown.classList.remove('notif-dropdown--open');
+      dropdown.setAttribute('aria-hidden', 'true');
+    }
+  });
+
+  loadBadge();
+})();
+</script>

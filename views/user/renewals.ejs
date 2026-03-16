@@ -1,0 +1,85 @@
+<link rel="stylesheet" href="/css/renewals.css">
+
+<div class="renewals-container">
+
+  <!-- Summary strip -->
+  <section class="overview">
+    <div class="card">
+      <p>Due Next 30 Days</p>
+      <h3>₹<%= due30Total %></h3>
+    </div>
+    <div class="card">
+      <p>Overdue</p>
+      <h3 class="<%= overdueList.length > 0 ? 'text-danger' : '' %>"><%= overdueList.length %></h3>
+    </div>
+    <div class="card">
+      <p>Due This Week</p>
+      <h3><%= next7Days.length %></h3>
+    </div>
+    <div class="card">
+      <p>Due This Month</p>
+      <h3><%= next30Days.length %></h3>
+    </div>
+  </section>
+
+  <!-- Overdue -->
+  <% if (overdueList.length > 0) { %>
+  <section class="renewals-section renewals-section--overdue">
+    <div class="renewals-section__label">
+      <i class="fas fa-exclamation-triangle"></i>
+      Overdue (<%= overdueList.length %>)
+    </div>
+    <%- include('../../partials/renewal-rows', { subs: overdueList, tone: 'overdue' }) %>
+  </section>
+  <% } %>
+
+  <!-- Due in 7 days -->
+  <section class="renewals-section">
+    <div class="renewals-section__label renewals-section__label--warning">
+      <i class="fas fa-clock"></i>
+      Due in the next 7 days (<%= next7Days.length %>)
+    </div>
+    <% if (next7Days.length === 0) { %>
+      <p class="renewals-empty-bucket">Nothing due in the next 7 days 🎉</p>
+    <% } else { %>
+      <%- include('../../partials/renewal-rows', { subs: next7Days, tone: 'soon' }) %>
+    <% } %>
+  </section>
+
+  <!-- Due in 8–30 days -->
+  <section class="renewals-section">
+    <div class="renewals-section__label renewals-section__label--info">
+      <i class="fas fa-calendar-alt"></i>
+      Due in 8–30 days (<%= next30Days.length %>)
+    </div>
+    <% if (next30Days.length === 0) { %>
+      <p class="renewals-empty-bucket">Nothing in the 8–30 day window.</p>
+    <% } else { %>
+      <%- include('../../partials/renewal-rows', { subs: next30Days, tone: 'upcoming' }) %>
+    <% } %>
+  </section>
+
+  <!-- Later -->
+  <% if (laterList.length > 0) { %>
+  <section class="renewals-section">
+    <div class="renewals-section__label renewals-section__label--muted">
+      <i class="fas fa-calendar"></i>
+      Later (<%= laterList.length %>)
+    </div>
+    <%- include('../../partials/renewal-rows', { subs: laterList, tone: 'later' }) %>
+  </section>
+  <% } %>
+
+  <!-- Empty state — no active subscriptions at all -->
+  <% if (overdueList.length === 0 && next7Days.length === 0 && next30Days.length === 0 && laterList.length === 0) { %>
+  <div class="renewals-all-empty">
+    <i class="fas fa-calendar-check"></i>
+    <h3>No upcoming renewals</h3>
+    <p>You have no active subscriptions with billing dates set.</p>
+    <a href="/subscriptions/add" class="btn-primary">
+      <i class="fas fa-plus-circle"></i> Add a Subscription
+    </a>
+  </div>
+  <% } %>
+
+</div>

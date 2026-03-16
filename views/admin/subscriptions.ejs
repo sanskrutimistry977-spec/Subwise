@@ -1,0 +1,48 @@
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<div class="admin-section">
+  <div class="section-header">
+    <h2>All Subscriptions (<%= subscriptions.length %>)</h2>
+  </div>
+
+  <% if (subscriptions.length > 0) { %>
+  <table class="admin-table">
+    <thead>
+      <tr>
+        <th>Service</th>
+        <th>User</th>
+        <th>Cost</th>
+        <th>Cycle</th>
+        <th>Status</th>
+        <th>Next Billing</th>
+        <th>Health</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% subscriptions.forEach(sub => { %>
+      <tr>
+        <td><%= sub.serviceName %></td>
+        <td>
+          <% if (sub.userId) { %>
+          <span><%= sub.userId.name %></span><br>
+          <small style="color:#64748b"><%= sub.userId.email %></small>
+          <% } else { %>
+          <span style="color:#ef4444">Deleted user</span>
+          <% } %>
+        </td>
+        <td>₹<%= sub.cost %></td>
+        <td><%= sub.billingCycle %></td>
+        <td><span class="status-badge <%= sub.status.toLowerCase() %>"><%= sub.status %></span></td>
+        <td><%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN') %></td>
+        <td><%= sub.healthScore %>%</td>
+      </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <% } else { %>
+  <div class="empty-state">
+    <i class="fas fa-list"></i>
+    <p>No subscriptions in the system yet.</p>
+  </div>
+  <% } %>
+</div>

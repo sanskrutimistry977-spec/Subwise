@@ -1,0 +1,143 @@
+/* ============================================================
+   RENEWALS PAGE — renewals.css
+   ============================================================ */
+
+.renewals-container {
+  max-width: 900px;
+}
+
+/* overview cards — uses existing .overview + .card from dashboard.css */
+.text-danger { color: var(--danger-color); }
+
+/* ── Section wrapper ──────────────────────────────────────── */
+.renewals-section {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.renewals-section--overdue {
+  border-color: #FCA5A5;
+  background: #FFFAFA;
+}
+
+/* ── Section label ────────────────────────────────────────── */
+.renewals-section__label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--danger-color);
+  margin-bottom: 1.25rem;
+}
+.renewals-section__label--warning { color: var(--warning-color); }
+.renewals-section__label--info    { color: var(--info-color); }
+.renewals-section__label--muted   { color: var(--text-secondary); }
+
+/* ── Renewal list ─────────────────────────────────────────── */
+.renewal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.renewal-row {
+  display: grid;
+  grid-template-columns: 1fr 150px 130px 120px 70px;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  border-left: 3px solid transparent;
+  transition: background var(--transition-fast), box-shadow var(--transition-fast);
+}
+.renewal-row:hover { background: var(--bg-secondary); box-shadow: var(--shadow-xs); }
+
+.renewal-row--overdue  { border-left-color: var(--danger-color); }
+.renewal-row--soon     { border-left-color: var(--warning-color); }
+.renewal-row--upcoming { border-left-color: var(--primary-color); }
+.renewal-row--later    { border-left-color: var(--border-dark); }
+
+.renewal-row__name {
+  display: block;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  color: var(--text-primary);
+}
+.renewal-row__meta {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+/* ── Countdown pills ─────────────────────────────────────── */
+.countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pill--overdue  { background: var(--danger-light);  color: #991B1B; }
+.pill--today    { background: #FEFCE8;               color: #713F12; }
+.pill--soon     { background: var(--warning-light); color: #92400E; }
+.pill--upcoming { background: var(--info-light);    color: #1E40AF; }
+.pill--later    { background: var(--bg-tertiary);   color: var(--text-secondary); }
+
+.renewal-row__date {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.renewal-row__cost {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.renewal-row__cycle {
+  font-weight: 400;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.renewal-row__action { display: flex; justify-content: flex-end; }
+
+/* ── Empty states ─────────────────────────────────────────── */
+.renewals-empty-bucket {
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+  text-align: center;
+  padding: 1.25rem 0;
+  margin: 0;
+}
+
+.renewals-all-empty {
+  text-align: center;
+  padding: 5rem 1rem;
+  color: var(--text-secondary);
+}
+.renewals-all-empty i { font-size: 3rem; display: block; margin-bottom: 1rem; opacity: 0.3; color: var(--primary-color); }
+.renewals-all-empty h3 { color: var(--text-primary); margin-bottom: 0.5rem; }
+.renewals-all-empty p  { margin-bottom: 1.5rem; font-size: var(--font-size-sm); }
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .renewal-row {
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+  }
+  .renewal-row__date,
+  .renewal-row__cost,
+  .renewal-row__action { display: none; }
+  .renewal-row__pill { justify-self: end; }
+}

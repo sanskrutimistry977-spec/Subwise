@@ -1,0 +1,6 @@
+<div class="error-container" style="text-align:center;padding:60px 20px;">
+  <div style="font-size:72px;margin-bottom:16px;"><%= statusCode === 404 ? '🔍' : '⚠️' %></div>
+  <h1 style="font-size:32px;margin-bottom:8px;"><%= statusCode %></h1>
+  <p style="color:#64748b;margin-bottom:24px;"><%= message %></p>
+  <a href="/dashboard" class="btn-primary">Go to Dashboard</a>
+</div>
