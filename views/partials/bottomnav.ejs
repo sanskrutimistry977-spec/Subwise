@@ -1,0 +1,25 @@
+<!-- Bottom Navigation for Mobile -->
+<nav class="bottom-nav">
+  <a href="/dashboard" class="bottom-nav-item <%= active === 'dashboard' ? 'active' : '' %>">
+    <i class="fas fa-home"></i>
+    <span>Home</span>
+  </a>
+  <a href="/subscriptions" class="bottom-nav-item <%= active === 'subscriptions' ? 'active' : '' %>">
+    <i class="fas fa-wallet"></i>
+    <span>Spend</span>
+  </a>
+  <div class="bottom-nav-item bottom-nav-fab-wrapper">
+    <!-- Floating Action Button takes priority in the center -->
+    <a href="/subscriptions/add" class="bottom-nav-fab" aria-label="Quick Add">
+      <i class="fas fa-plus"></i>
+    </a>
+  </div>
+  <a href="/renewals" class="bottom-nav-item <%= active === 'renewals' ? 'active' : '' %>">
+    <i class="fas fa-bell"></i>
+    <span>Alerts</span>
+  </a>
+  <a href="/profile" class="bottom-nav-item <%= active === 'profile' ? 'active' : '' %>">
+    <i class="fas fa-user"></i>
+    <span>Me</span>
+  </a>
+</nav>

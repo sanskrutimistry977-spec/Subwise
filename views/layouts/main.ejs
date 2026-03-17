@@ -25,8 +25,11 @@
   <!-- App wrapper: topbar (sticky) + scrollable content -->
   <div class="app-wrapper">
 
-    <!-- Sticky topbar — hamburger is inside topbar for mobile -->
+    <!-- Sticky topbar (Desktop only or adjusted for mobile) -->
     <%- include('../partials/topbar', { title: title }) %>
+
+    <!-- Mobile Bottom Navigation (Visible only on mobile) -->
+    <%- include('../partials/bottomnav', { active: typeof active !== 'undefined' ? active : '' }) %>
 
     <!-- Page content -->
     <main class="main-content">

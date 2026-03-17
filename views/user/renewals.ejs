@@ -29,7 +29,7 @@
       <i class="fas fa-exclamation-triangle"></i>
       Overdue (<%= overdueList.length %>)
     </div>
-    <%- include('../../partials/renewal-rows', { subs: overdueList, tone: 'overdue' }) %>
+    <%- include('../partials/renewal-rows', { subs: overdueList, tone: 'overdue' }) %>
   </section>
   <% } %>
 
@@ -42,7 +42,7 @@
     <% if (next7Days.length === 0) { %>
       <p class="renewals-empty-bucket">Nothing due in the next 7 days 🎉</p>
     <% } else { %>
-      <%- include('../../partials/renewal-rows', { subs: next7Days, tone: 'soon' }) %>
+      <%- include('../partials/renewal-rows', { subs: next7Days, tone: 'soon' }) %>
     <% } %>
   </section>
 
@@ -55,7 +55,7 @@
     <% if (next30Days.length === 0) { %>
       <p class="renewals-empty-bucket">Nothing in the 8–30 day window.</p>
     <% } else { %>
-      <%- include('../../partials/renewal-rows', { subs: next30Days, tone: 'upcoming' }) %>
+      <%- include('../partials/renewal-rows', { subs: next30Days, tone: 'upcoming' }) %>
     <% } %>
   </section>
 
@@ -66,7 +66,7 @@
       <i class="fas fa-calendar"></i>
       Later (<%= laterList.length %>)
     </div>
-    <%- include('../../partials/renewal-rows', { subs: laterList, tone: 'later' }) %>
+    <%- include('../partials/renewal-rows', { subs: laterList, tone: 'later' }) %>
   </section>
   <% } %>
 
