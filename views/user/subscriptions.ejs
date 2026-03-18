@@ -1,231 +1,324 @@
 <link rel="stylesheet" href="/css/subscriptions.css">
 
 <!-- Budget Banner -->
-<% if (budgetLimit && budgetStatus !== 'ok') { %>
-<div class="budget-banner budget-banner--<%= budgetStatus %>">
-  <div class="budget-banner-icon"><%= budgetStatus === 'exceeded' ? '🚨' : '⚠️' %></div>
-  <div class="budget-banner-text">
-    <strong><%= budgetStatus === 'exceeded' ? 'Budget Exceeded!' : 'Budget Warning' %></strong>
-    You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
-    <strong>₹<%= budgetLimit %></strong> budget (<%= budgetPct %>%).
+<% if (budgetLimit && budgetStatus !=='ok' ) { %>
+  <div class="budget-banner budget-banner--<%= budgetStatus %>">
+    <div class="budget-banner-icon">
+      <%= budgetStatus==='exceeded' ? '🚨' : '⚠️' %>
+    </div>
+    <div class="budget-banner-text">
+      <strong>
+        <%= budgetStatus==='exceeded' ? 'Budget Exceeded!' : 'Budget Warning' %>
+      </strong>
+      You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
+      <strong>₹<%= budgetLimit %></strong> budget (<%= budgetPct %>%).
+    </div>
+    <a href="/profile" class="budget-banner-btn">Edit Budget</a>
   </div>
-  <a href="/profile" class="budget-banner-btn">Edit Budget</a>
-</div>
-<% } %>
+  <% } %>
 
-<!-- Stats Row -->
-<section class="overview">
-  <div class="card">
-    <div class="card-icon card-icon--blue"><i class="fas fa-layer-group"></i></div>
-    <p>Total</p>
-    <h3><%= stats.total %></h3>
-  </div>
-  <div class="card">
-    <div class="card-icon card-icon--purple"><i class="fas fa-wallet"></i></div>
-    <p>Monthly Spend</p>
-    <h3>₹<%= stats.totalCost %></h3>
-  </div>
-  <div class="card">
-    <div class="card-icon card-icon--green"><i class="fas fa-tags"></i></div>
-    <p>Categories</p>
-    <h3><%= stats.categoriesCount %></h3>
-  </div>
-  <div class="card">
-    <div class="card-icon card-icon--orange"><i class="fas fa-heartbeat"></i></div>
-    <p>Avg Health</p>
-    <h3><%= stats.avgHealthScore %>%</h3>
-  </div>
-</section>
-
-<!-- Header + Filters -->
-<div class="sub-header">
-  <h2>My Subscriptions</h2>
-  <div class="sub-header-actions">
-    <form method="GET" action="/subscriptions" class="filter-bar">
-      <select name="status" onchange="this.form.submit()">
-        <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>All Status</option>
-        <% statuses.forEach(s => { %>
-        <option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option>
-        <% }) %>
-      </select>
-      <select name="category" onchange="this.form.submit()">
-        <option value="all" <%= filters.category === 'all' ? 'selected' : '' %>>All Categories</option>
-        <% categories.forEach(c => { %>
-        <option value="<%= c %>" <%= filters.category === c ? 'selected' : '' %>><%= c %></option>
-        <% }) %>
-      </select>
-    </form>
-    <a href="/subscriptions/export/csv" class="btn-outline btn-sm" title="Export to CSV">
-      <i class="fas fa-download"></i> Export
-    </a>
-    <a href="/subscriptions/add" class="btn-primary">
-      <i class="fas fa-plus-circle"></i> Add New
-    </a>
-  </div>
-</div>
-
-<% if (subscriptions && subscriptions.length > 0) { %>
-<p style="color:var(--text-secondary);font-size:13px;margin-bottom:1rem;">
-  Showing <strong><%= subscriptions.length %></strong> subscription<%= subscriptions.length !== 1 ? 's' : '' %>
-</p>
-
-<div class="subscription-grid" id="subscriptionList">
-  <% subscriptions.forEach(sub => {
-    const healthLevel = sub.healthScore >= 80 ? 'excellent' : sub.healthScore >= 60 ? 'good' : sub.healthScore >= 40 ? 'fair' : 'poor';
-    const healthColor = healthLevel === 'excellent' ? '#10b981' : healthLevel === 'good' ? '#0ea5e9' : healthLevel === 'fair' ? '#f59e0b' : '#ef4444';
-    const daysLeft = sub.nextBillingDate ? Math.ceil((new Date(sub.nextBillingDate) - new Date()) / (1000*60*60*24)) : null;
-  %>
-  <div class="subscription-card" data-id="<%= sub._id %>">
-    <div class="sub-card-header">
-      <div>
-        <h3 class="sub-card-title"><%= sub.serviceName %></h3>
-        <div class="sub-card-plan"><%= sub.planName %> &middot; <%= sub.category %></div>
+    <!-- Stats Row -->
+    <section class="overview">
+      <div class="card">
+        <div class="card-icon card-icon--blue"><i class="fas fa-layer-group"></i></div>
+        <p>Total</p>
+        <h3>
+          <%= stats.total %>
+        </h3>
       </div>
-      <div class="sub-card-cost">
-        <span class="sub-card-cost-amount">₹<%= sub.cost %></span>
-        <span class="sub-card-cost-cycle">/ <%= sub.billingCycle %></span>
+      <div class="card">
+        <div class="card-icon card-icon--purple"><i class="fas fa-wallet"></i></div>
+        <p>Monthly Spend</p>
+        <h3>₹<%= stats.totalCost %>
+        </h3>
+      </div>
+      <div class="card">
+        <div class="card-icon card-icon--green"><i class="fas fa-tags"></i></div>
+        <p>Categories</p>
+        <h3>
+          <%= stats.categoriesCount %>
+        </h3>
+      </div>
+      <div class="card">
+        <div class="card-icon card-icon--orange"><i class="fas fa-heartbeat"></i></div>
+        <p>Avg Health</p>
+        <h3>
+          <%= stats.avgHealthScore %>%
+        </h3>
+      </div>
+    </section>
+
+    <!-- Header + Filters -->
+    <div class="sub-header">
+      <h2>My Subscriptions</h2>
+      <div class="sub-header-actions">
+        <form method="GET" action="/subscriptions" class="filter-bar">
+          <select name="status" onchange="this.form.submit()">
+            <option value="all" <%=filters.status==='all' ? 'selected' : '' %>>All Status</option>
+            <% statuses.forEach(s=> { %>
+              <option value="<%= s %>" <%=filters.status===s ? 'selected' : '' %>><%= s %>
+              </option>
+              <% }) %>
+          </select>
+          <select name="category" onchange="this.form.submit()">
+            <option value="all" <%=filters.category==='all' ? 'selected' : '' %>>All Categories</option>
+            <% categories.forEach(c=> { %>
+              <option value="<%= c %>" <%=filters.category===c ? 'selected' : '' %>><%= c %>
+              </option>
+              <% }) %>
+          </select>
+        </form>
+
+        <a href="/subscriptions/export/csv" class="btn-outline btn-sm" title="Export to CSV">
+          <i class="fas fa-download"></i> Export
+        </a>
+        <a href="/subscriptions/add" class="btn-primary">
+          <i class="fas fa-plus-circle"></i> Add New
+        </a>
       </div>
     </div>
 
-    <div class="sub-card-meta">
-      <div class="sub-card-row">
-        <span class="sub-card-row-label"><i class="fas fa-calendar-alt" style="width:14px"></i> Next billing</span>
-        <span class="sub-card-row-value" style="<%= daysLeft !== null && daysLeft <= 3 ? 'color:#ef4444' : '' %>">
-          <%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN', {day:'numeric',month:'short'}) %>
-          <% if (daysLeft !== null && daysLeft <= 7) { %>
-            <span style="font-size:0.7rem;color:<%= daysLeft <= 3 ? '#ef4444' : '#f59e0b' %>">
-              (<%= daysLeft <= 0 ? 'Today!' : daysLeft + 'd' %>)
-            </span>
-          <% } %>
-        </span>
+    <% if (subscriptions && subscriptions.length> 0) { %>
+      <p style="color:var(--text-secondary);font-size:13px;margin-bottom:1rem;">
+        Showing <strong>
+          <%= subscriptions.length %>
+        </strong> subscription<%= subscriptions.length !==1 ? 's' : '' %>
+      </p>
+
+      <div class="subscription-grid" id="subscriptionList">
+        <% subscriptions.forEach(sub=> {
+          const healthLevel = sub.healthScore >= 80 ? 'excellent' : sub.healthScore >= 60 ? 'good' : sub.healthScore >=
+          40 ? 'fair' : 'poor';
+          const healthColor = healthLevel === 'excellent' ? '#10b981' : healthLevel === 'good' ? '#0ea5e9' : healthLevel
+          === 'fair' ? '#f59e0b' : '#ef4444';
+          const daysLeft = sub.nextBillingDate ? Math.ceil((new Date(sub.nextBillingDate) - new Date()) /
+          (1000*60*60*24)) : null;
+          %>
+          <div class="subscription-card" data-id="<%= sub._id %>">
+            <div class="sub-card-header">
+              <div>
+                <h3 class="sub-card-title">
+                  <%= sub.serviceName %>
+                </h3>
+                <div class="sub-card-plan">
+                  <%= sub.planName %> &middot; <%= sub.category %>
+                </div>
+              </div>
+              <div class="sub-card-cost">
+                <span class="sub-card-cost-amount">₹<%= sub.cost %></span>
+                <span class="sub-card-cost-cycle">/ <%= sub.billingCycle %></span>
+              </div>
+            </div>
+
+            <div class="sub-card-meta">
+              <div class="sub-card-row">
+                <span class="sub-card-row-label"><i class="fas fa-calendar-alt" style="width:14px"></i> Next
+                  billing</span>
+                <span class="sub-card-row-value"
+                  style="<%= daysLeft !== null && daysLeft <= 3 ? 'color:#ef4444' : '' %>">
+                  <%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN', {day:'numeric',month:'short'}) %>
+                    <% if (daysLeft !==null && daysLeft <=7) { %>
+                      <span style="font-size:0.7rem;color:<%= daysLeft <= 3 ? '#ef4444' : '#f59e0b' %>">
+                        (<%= daysLeft <=0 ? 'Today!' : daysLeft + 'd' %>)
+                      </span>
+                      <% } %>
+                </span>
+              </div>
+              <div class="sub-card-row">
+                <span class="sub-card-row-label"><i class="fas fa-circle" style="width:14px;font-size:0.45rem"></i>
+                  Status</span>
+                <span class="badge <%= sub.status.toLowerCase() %>">
+                  <%= sub.status %>
+                </span>
+              </div>
+            </div>
+
+            <div class="sub-card-health">
+              <div class="sub-card-health-row">
+                <span>Health Score</span>
+                <span style="color:<%= healthColor %>;font-weight:700">
+                  <%= sub.healthScore %>%
+                </span>
+              </div>
+              <div class="sub-card-health-bar">
+                <div class="sub-card-health-fill health-<%= healthLevel %>" style="width:<%= sub.healthScore %>%"></div>
+              </div>
+            </div>
+
+            <!-- Smart Insight & Action Strip -->
+            <% let insightMsg='' ; let insightClass='' ; let insightIcon='' ; let daysSinceUseNum=null; if (sub.usageLog
+              && sub.usageLog.length> 0) {
+              const lastLog = sub.usageLog[sub.usageLog.length - 1];
+              daysSinceUseNum = Math.floor((new Date() - new Date(lastLog.loggedAt)) / (1000 * 60 * 60 * 24));
+              }
+
+              if (sub.healthScore < 40 || (daysSinceUseNum !==null && daysSinceUseNum> 14)) {
+                insightMsg = 'Low value for money. Consider pausing.';
+                insightClass = 'insight-poor';
+                insightIcon = 'fa-exclamation-circle';
+                } else if (sub.healthScore >= 80) {
+                insightMsg = 'Great value! You use this frequently.';
+                insightClass = 'insight-good';
+                insightIcon = 'fa-star';
+                } else if (daysSinceUseNum === null) {
+                insightMsg = 'No usage logged. Start tracking to see insights.';
+                insightClass = 'insight-neutral';
+                insightIcon = 'fa-info-circle';
+                } else {
+                insightMsg = `Used ${daysSinceUseNum === 0 ? 'today' : daysSinceUseNum + ' days ago'}.`;
+                insightClass = 'insight-neutral';
+                insightIcon = 'fa-history';
+                }
+                %>
+                <div class="sub-card-insight <%= insightClass %>">
+                  <i class="fas <%= insightIcon %>"></i>
+                  <%= insightMsg %>
+                </div>
+
+                <!-- Mark Used Today -->
+                <button class="mark-used-btn" onclick="logUsage('<%= sub._id %>', this)" id="used-<%= sub._id %>">
+                  <i class="fas fa-check-circle"></i> Mark Used Today
+                </button>
+
+                <div class="sub-card-actions">
+                  <a href="/subscriptions/<%= sub._id %>" class="btn-sm btn-outline"><i class="fas fa-eye"></i> View</a>
+                  <a href="/subscriptions/<%= sub._id %>/edit" class="btn-sm btn-outline"><i class="fas fa-edit"></i>
+                    Edit</a>
+                  <button class="btn-sm btn-danger" onclick="deleteSubscription('<%= sub._id %>', this)" title="Delete">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+          </div>
+          <% }) %>
       </div>
-      <div class="sub-card-row">
-        <span class="sub-card-row-label"><i class="fas fa-circle" style="width:14px;font-size:0.45rem"></i> Status</span>
-        <span class="badge <%= sub.status.toLowerCase() %>"><%= sub.status %></span>
-      </div>
-    </div>
 
-    <div class="sub-card-health">
-      <div class="sub-card-health-row">
-        <span>Health Score</span>
-        <span style="color:<%= healthColor %>;font-weight:700"><%= sub.healthScore %>%</span>
-      </div>
-      <div class="sub-card-health-bar">
-        <div class="sub-card-health-fill health-<%= healthLevel %>" style="width:<%= sub.healthScore %>%"></div>
-      </div>
-    </div>
+      <% } else { %>
+        <div class="empty-state">
+          <i class="fas fa-layer-group"></i>
+          <h3>No Subscriptions Found</h3>
+          <p>
+            <% if (filters.status !=='all' || filters.category !=='all' ) { %>
+              No subscriptions match the selected filters. <a href="/subscriptions">Clear filters</a>
+              <% } else { %>
+                Start tracking your subscriptions to manage your spending.
+                <% } %>
+          </p>
+          <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;margin-top:1rem">
+            <a href="/subscriptions/add" class="btn-primary"><i class="fas fa-plus-circle"></i> Add Manually</a>
+            <a href="/scanner" class="btn-outline"><i class="fas fa-magic"></i> Scan a Receipt</a>
+          </div>
+        </div>
+        <% } %>
 
-    <!-- Mark Used Today -->
-    <button class="mark-used-btn" onclick="logUsage('<%= sub._id %>', this)" id="used-<%= sub._id %>">
-      <i class="fas fa-check-circle"></i> Mark Used Today
-    </button>
+          <!-- Card Insight styles -->
+          <style>
+            .sub-card-insight {
+              font-size: 0.75rem;
+              padding: 0.6rem 0.75rem;
+              border-radius: var(--radius-sm);
+              margin-bottom: 0.75rem;
+              display: flex;
+              align-items: center;
+              gap: 0.4rem;
+              font-weight: 500;
+            }
 
-    <div class="sub-card-actions">
-      <a href="/subscriptions/<%= sub._id %>" class="btn-sm btn-outline"><i class="fas fa-eye"></i> View</a>
-      <a href="/subscriptions/<%= sub._id %>/edit" class="btn-sm btn-outline"><i class="fas fa-edit"></i> Edit</a>
-      <button class="btn-sm btn-danger" onclick="deleteSubscription('<%= sub._id %>', this)" title="Delete">
-        <i class="fas fa-trash"></i>
-      </button>
-    </div>
-  </div>
-  <% }) %>
-</div>
+            .insight-poor {
+              background: #fef2f2;
+              color: #991b1b;
+              border: 1px dashed #fca5a5;
+            }
 
-<% } else { %>
-<div class="empty-state">
-  <i class="fas fa-layer-group"></i>
-  <h3>No Subscriptions Found</h3>
-  <p>
-    <% if (filters.status !== 'all' || filters.category !== 'all') { %>
-      No subscriptions match the selected filters. <a href="/subscriptions">Clear filters</a>
-    <% } else { %>
-      Start tracking your subscriptions to manage your spending.
-    <% } %>
-  </p>
-  <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;margin-top:1rem">
-    <a href="/subscriptions/add" class="btn-primary"><i class="fas fa-plus-circle"></i> Add Manually</a>
-    <a href="/scanner" class="btn-outline"><i class="fas fa-magic"></i> Scan a Receipt</a>
-  </div>
-</div>
-<% } %>
+            .insight-good {
+              background: #f0fdf4;
+              color: #166534;
+              border: 1px dashed #86efac;
+            }
 
-<!-- Mark Used Today button styles -->
-<style>
-.mark-used-btn {
-  width: 100%;
-  padding: 0.55rem;
-  background: var(--primary-light);
-  color: var(--primary-color);
-  border: 1px solid var(--primary-color);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.8125rem;
-  transition: all var(--transition-fast);
-  margin-bottom: 0.75rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-}
-.mark-used-btn:hover {
-  background: var(--primary-color);
-  color: white;
-}
-.mark-used-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-</style>
+            .insight-neutral {
+              background: #f8fafc;
+              color: #475569;
+              border: 1px dashed #cbd5e1;
+            }
 
-<script>
-  async function deleteSubscription(id, btn) {
-    if (!confirm('Delete this subscription? This cannot be undone.')) return;
-    try {
-      const res  = await fetch('/subscriptions/api/' + id, { method: 'DELETE' });
-      const data = await res.json();
-      if (data.success) {
-        const card = btn.closest('.subscription-card');
-        card.style.transition = 'opacity 0.3s, transform 0.3s';
-        card.style.opacity = '0';
-        card.style.transform = 'scale(0.95)';
-        setTimeout(() => card.remove(), 300);
-        showToast('Subscription deleted');
-      } else { showToast(data.message || 'Error', 'error'); }
-    } catch { showToast('Network error. Please try again.', 'error'); }
-  }
+            .mark-used-btn {
+              width: 100%;
+              padding: 0.55rem;
+              background: white;
+              color: var(--primary-color);
+              border: 1.5px solid var(--primary-color);
+              border-radius: var(--radius-md);
+              cursor: pointer;
+              font-weight: 600;
+              font-size: 0.8125rem;
+              transition: all var(--transition-fast);
+              margin-bottom: 0.75rem;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 0.4rem;
+            }
 
-  async function logUsage(id, btn) {
-    btn.disabled = true;
-    const original = btn.innerHTML;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging...';
-    try {
-      const res  = await fetch('/subscriptions/api/' + id + '/usage', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ note: 'Marked used' })
-      });
-      const data = await res.json();
-      if (data.success) {
-        btn.innerHTML = '<i class="fas fa-check-circle"></i> Logged!';
-        btn.style.background = 'rgba(16,185,129,0.1)';
-        btn.style.color = '#10b981';
-        btn.style.borderColor = '#10b981';
-        showToast('Usage logged! Health score updated.');
-        setTimeout(() => {
-          btn.innerHTML = original;
-          btn.style.cssText = '';
-          btn.disabled = false;
-        }, 3000);
-      } else {
-        showToast(data.message || 'Error', 'error');
-        btn.innerHTML = original;
-        btn.disabled = false;
-      }
-    } catch {
-      showToast('Network error.', 'error');
-      btn.innerHTML = original;
-      btn.disabled = false;
-    }
-  }
-</script>
+            .mark-used-btn:hover {
+              background: var(--primary-light);
+              transform: translateY(-1px);
+            }
+
+            .mark-used-btn:disabled {
+              opacity: 0.6;
+              cursor: not-allowed;
+              transform: none;
+            }
+          </style>
+
+          <script>
+            async function deleteSubscription(id, btn) {
+              if (!confirm('Delete this subscription? This cannot be undone.')) return;
+              try {
+                const res = await fetch('/subscriptions/api/' + id, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.success) {
+                  const card = btn.closest('.subscription-card');
+                  card.style.transition = 'opacity 0.3s, transform 0.3s';
+                  card.style.opacity = '0';
+                  card.style.transform = 'scale(0.95)';
+                  setTimeout(() => card.remove(), 300);
+                  showToast('Subscription deleted');
+                } else { showToast(data.message || 'Error', 'error'); }
+              } catch { showToast('Network error. Please try again.', 'error'); }
+            }
+
+            async function logUsage(id, btn) {
+              btn.disabled = true;
+              const original = btn.innerHTML;
+              btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging...';
+              try {
+                const res = await fetch('/subscriptions/api/' + id + '/usage', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ note: 'Marked used' })
+                });
+                const data = await res.json();
+                if (data.success) {
+                  btn.innerHTML = '<i class="fas fa-check-circle"></i> Logged!';
+                  btn.style.background = 'rgba(16,185,129,0.1)';
+                  btn.style.color = '#10b981';
+                  btn.style.borderColor = '#10b981';
+                  showToast('Usage logged! Health score updated.');
+                  setTimeout(() => {
+                    btn.innerHTML = original;
+                    btn.style.cssText = '';
+                    btn.disabled = false;
+                  }, 3000);
+                } else {
+                  showToast(data.message || 'Error', 'error');
+                  btn.innerHTML = original;
+                  btn.disabled = false;
+                }
+              } catch {
+                showToast('Network error.', 'error');
+                btn.innerHTML = original;
+                btn.disabled = false;
+              }
+            }
+          </script>

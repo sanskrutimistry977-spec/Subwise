@@ -10,6 +10,7 @@
 
 /**
  * Calculate health score for a subscription
+ * Algorithm: Value-per-use calculation replacing the old static threshold formula
  * @param {number} usageFrequency - 0 to 100 (slider value)
  * @param {number} cost - Monthly cost in INR
  * @returns {number} Score between 20–100
@@ -18,21 +19,23 @@ const calculateHealthScore = (usageFrequency, cost) => {
   const usage = Math.max(0, Math.min(100, parseInt(usageFrequency) || 50));
   const monthlyRupees = parseFloat(cost) || 0;
 
+  // Estimated uses per month based on 0-100 scale (100 = 30 days)
+  const monthlyUses = (usage / 100) * 30; 
+  
+  // Prevent division by almost-zero
+  const actualUses = Math.max(0.1, monthlyUses);
+  const costPerUse = monthlyRupees / actualUses;
+
   let score = 0;
 
-  // Usage contributes 70%
-  score += usage * 0.7;
+  // Usage frequency contributes 50%
+  score += usage * 0.5;
 
-  // Cost contributes 30% (INR thresholds — aligned with frontend)
-  if (monthlyRupees <= 500) {
-    score += 30;
-  } else if (monthlyRupees <= 1000) {
-    score += 20;                                                    
-  } else if (monthlyRupees <= 2000) {
-    score += 10;
-  } else {
-    score += 5;
-  }
+  // Cost-per-use value contributes 50%
+  if (costPerUse <= 20)      score += 50;  // ₹20/use = excellent
+  else if (costPerUse <= 50) score += 40;  // ₹50/use = good
+  else if (costPerUse <= 100)score += 25;  // ₹100/use = fair
+  else                       score += 10;  // >₹100/use = poor
 
   // Normalize: cap at 100, floor at 20
   return Math.max(20, Math.min(100, Math.round(score)));

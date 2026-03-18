@@ -122,6 +122,20 @@ const getEditSubscriptionPage = async (req, res, next) => {
 
 const createSubscription = async (req, res, next) => {
   try {
+    const existing = await Subscription.findOne({
+      userId: req.user._id,
+      serviceName: { $regex: new RegExp(`^${req.body.serviceName}$`, 'i') },
+      status: 'Active'
+    });
+
+    if (existing) {
+      return res.status(400).json({
+        success: false,
+        message: `You already have an active ${req.body.serviceName} subscription. Did you mean to edit it?`,
+        existingId: existing._id
+      });
+    }
+
     const subscription = await subscriptionService.createSubscription(req.user._id, req.body);
     res.status(201).json({ success: true, subscription });
   } catch (err) {
@@ -190,6 +204,17 @@ const logUsage = async (req, res, next) => {
 // Form-based create (non-AJAX POST from add-subscription form)
 const createSubscriptionForm = async (req, res, next) => {
   try {
+    const existing = await Subscription.findOne({
+      userId: req.user._id,
+      serviceName: { $regex: new RegExp(`^${req.body.serviceName}$`, 'i') },
+      status: 'Active'
+    });
+
+    if (existing) {
+      req.flash('error', `You already have an active ${req.body.serviceName} subscription. Did you mean to edit it?`);
+      return res.redirect('/subscriptions/add');
+    }
+
     await subscriptionService.createSubscription(req.user._id, req.body);
     req.flash('success', '✓ Subscription added successfully!');
     res.redirect('/subscriptions');

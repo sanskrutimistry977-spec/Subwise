@@ -30,7 +30,29 @@ const toMonthlyCost = (cost, billingCycle) => {
 };
 
 /**
+ * Calculate money saved from cancelled/paused subscriptions in the last 30 days
+ */
+const calculateMoneySaved = async (userId) => {
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+  const cancelledSubs = await Subscription.find({
+    userId,
+    status: { $in: ['Cancelled', 'Paused'] },
+    updatedAt: { $gte: thirtyDaysAgo }
+  });
+
+  let totalSaved = 0;
+  cancelledSubs.forEach(sub => {
+    totalSaved += toMonthlyCost(sub.cost, sub.billingCycle);
+  });
+
+  return totalSaved.toFixed(0);
+};
+
+/**
  * Check if a user's total monthly spend has crossed budget thresholds.
+ * Now includes predictive checking for upcoming 7-day renewals.
  * Sends an alert email at 80% and again at 100%.
  * Fire-and-forget — never throws.
  */
@@ -43,13 +65,33 @@ const checkBudgetAndAlert = async (userId) => {
     const monthlySpent = subs.reduce((sum, s) => sum + toMonthlyCost(s.cost, s.billingCycle), 0);
     const pct = (monthlySpent / user.budgetLimit) * 100;
 
-    // Alert at >= 80% (warn) or >= 100% (exceeded)
+    // Predictive spend: Add costs of subscriptions renewing in next 7 days that aren't monthly cycle
+    const today = new Date();
+    const nextWeek = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const upcomingCosts = subs
+        .filter(s => s.nextBillingDate >= today && s.nextBillingDate <= nextWeek && s.billingCycle !== 'Monthly')
+        .reduce((sum, s) => sum + parseFloat(s.cost), 0);
+    
+    const projectedSpend = monthlySpent + upcomingCosts;
+    const projectedPct = (projectedSpend / user.budgetLimit) * 100;
+
+    // Alert at >= 80% (warn) or >= 100% (exceeded) on current spend
     if (pct >= 80) {
       sendBudgetAlert(user.email, {
         name: user.name,
         spent: monthlySpent.toFixed(2),
         limit: user.budgetLimit,
         currency: user.currency || 'INR',
+      }).catch(() => {});
+    } 
+    // Or alert if projected spend crosses 100%
+    else if (projectedPct >= 100) {
+      sendBudgetAlert(user.email, {
+        name: user.name,
+        spent: projectedSpend.toFixed(2),
+        limit: user.budgetLimit,
+        currency: user.currency || 'INR',
+        isProjected: true
       }).catch(() => {});
     }
   } catch (err) {
@@ -199,4 +241,5 @@ module.exports = {
   toMonthlyCost,
   logUsage,
   checkBudgetAndAlert,
+  calculateMoneySaved,
 };

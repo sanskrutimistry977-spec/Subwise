@@ -43,6 +43,38 @@
 </div>
 <% } %>
 
+<!-- Today's Quick Win Card -->
+<section class="quick-win-card">
+  <div class="quick-win-header">
+    <div class="quick-win-icon">⚡</div>
+    <div>
+      <h2>Today's Quick Win</h2>
+      <p>Mark which subscriptions you used today — takes 5 seconds</p>
+    </div>
+  </div>
+  
+  <div class="quick-usage-chips" id="quickUsageChips">
+    <% if (recentSubscriptions && recentSubscriptions.length > 0) { %>
+      <% recentSubscriptions.forEach(sub => { %>
+        <button 
+          class="usage-chip" 
+          data-id="<%= sub._id %>"
+          data-name="<%= sub.serviceName %>"
+          onclick="quickLogUsage('<%= sub._id %>', '<%= sub.serviceName %>', this)"
+        >
+          <span class="chip-name"><%= sub.serviceName %></span>
+          <i class="fas fa-check chip-check"></i>
+        </button>
+      <% }) %>
+    <% } else { %>
+      <p class="quick-win-empty">
+        <i class="fas fa-plus-circle"></i>
+        <a href="/subscriptions/add">Add your first subscription</a> to start tracking
+      </p>
+    <% } %>
+  </div>
+</section>
+
 <!-- Stat Cards -->
 <section class="overview">
   <div class="card">
@@ -82,14 +114,34 @@
 <!-- Budget Warning Banner -->
 <% if (budgetLimit && budgetStatus !== 'ok') { %>
 <div class="budget-banner budget-banner--<%= budgetStatus %>">
-  <div class="budget-banner-icon"><%= budgetStatus === 'exceeded' ? '🚨' : '⚠️' %></div>
+  <div class="budget-banner-icon">
+    <%= budgetStatus === 'exceeded' ? '🚨' : '😬' %>
+  </div>
   <div class="budget-banner-text">
-    <strong><%= budgetStatus === 'exceeded' ? 'Budget Exceeded!' : 'Budget Warning' %></strong>
+    <% if (budgetStatus === 'exceeded') { %>
+      <strong>Whoa! You're ₹<%= (monthlySpent - budgetLimit).toFixed(0) %> over budget</strong>
+      You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
+      <strong>₹<%= budgetLimit %></strong> budget. Time to pause some subscriptions or adjust your budget.
+    <% } else { %>
+      <strong>Careful! You're close to your limit</strong>
+      You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
+      <strong>₹<%= budgetLimit %></strong> budget. Only ₹<%= (budgetLimit - monthlySpent).toFixed(0) %> left this month.
+    <% } %>
+  </div>
+  <a href="/subscriptions" class="budget-banner-btn">Review Now</a>
+</div>
+<% } %>
+
+<!-- Budget Success Banner (when under budget) -->
+<% if (budgetLimit && budgetStatus === 'ok' && budgetPct >= 50) { %>
+<div class="budget-banner budget-banner--success">
+  <div class="budget-banner-icon">🎉</div>
+  <div class="budget-banner-text">
+    <strong>Great job! You're staying under budget</strong>
     You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
     <strong>₹<%= budgetLimit %></strong> budget (<%= budgetPct %>%).
-    <% if (budgetStatus === 'exceeded') { %> Consider pausing some subscriptions. <% } %>
+    Keep it up!
   </div>
-  <a href="/subscriptions" class="budget-banner-btn">Review</a>
 </div>
 <% } %>
 
@@ -139,6 +191,29 @@
 </section>
 <% } %>
 
+<!-- Money Saved Counter -->
+<% if (typeof moneySaved !== 'undefined' && parseFloat(moneySaved) > 0) { %>
+<section class="money-saved-card">
+  <div class="money-saved-icon">💰</div>
+  <div class="money-saved-content">
+    <h3>You've Saved This Month</h3>
+    <div class="money-saved-amount">₹<%= moneySaved %></div>
+    <p class="money-saved-desc">
+      by canceling unused services.
+      <% 
+        const saved = parseFloat(moneySaved);
+        let comparison = '';
+        if (saved >= 1000) comparison = 'That\'s 2 movie tickets! 🎬';
+        else if (saved >= 500) comparison = 'That\'s a nice dinner! 🍽️';
+        else if (saved >= 200) comparison = 'That\'s a book! 📚';
+        else comparison = 'Every rupee counts! 💪';
+      %>
+      <br><strong><%= comparison %></strong>
+    </p>
+  </div>
+</section>
+<% } %>
+
 <!-- Charts -->
 <section class="analytics">
   <div class="chart-card chart-card--wide">
@@ -184,6 +259,30 @@
           <span class="sub-card-cost-cycle">/ <%= sub.billingCycle %></span>
         </div>
       </div>
+      
+      <% 
+        let daysSinceUse = null;
+        let usageStatus = 'unknown';
+        if (sub.usageLog && sub.usageLog.length > 0) {
+          const lastLog = sub.usageLog[sub.usageLog.length - 1];
+          const daysDiff = Math.floor((new Date() - new Date(lastLog.loggedAt)) / (1000 * 60 * 60 * 24));
+          daysSinceUse = daysDiff;
+          
+          if (daysDiff === 0) usageStatus = 'today';
+          else if (daysDiff <= 3) usageStatus = 'recent';
+          else if (daysDiff <= 7) usageStatus = 'warning';
+          else usageStatus = 'danger';
+        }
+      %>
+      
+      <% if (daysSinceUse !== null) { %>
+        <div class="usage-status-badge usage-status--<%= usageStatus %>" style="position: absolute; top: -10px; right: -10px; z-index: 10;">
+          <% if (usageStatus === 'today') { %>✓ Used today
+          <% } else if (usageStatus === 'recent') { %><%= daysSinceUse %> days ago
+          <% } else if (usageStatus === 'warning') { %>⚠️ <%= daysSinceUse %> days unused
+          <% } else { %>🚨 <%= daysSinceUse %> days unused<% } %>
+        </div>
+      <% } %>
 
       <div class="sub-card-meta">
         <div class="sub-card-row">
@@ -229,6 +328,49 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+  async function quickLogUsage(id, name, btn) {
+    if (btn.classList.contains('chip-logged')) return;
+    
+    btn.disabled = true;
+    const originalHTML = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    
+    try {
+      const res = await fetch('/subscriptions/api/' + id + '/usage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ note: 'Quick logged from dashboard' })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        btn.classList.add('chip-logged');
+        btn.innerHTML = '<span class="chip-name">' + name + '</span><i class="fas fa-check chip-check"></i>';
+        
+        // Celebration Toast
+        showToast('✨ Nice! That\'s money well spent today', 'success');
+        
+        // Add confetti animation container and run fireworks
+        if (typeof confetti === 'undefined') {
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js';
+          script.onload = () => confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+          document.head.appendChild(script);
+        } else {
+          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        }
+      } else {
+        btn.innerHTML = originalHTML;
+        btn.disabled = false;
+        showToast(data.message || 'Error', 'error');
+      }
+    } catch (err) {
+      btn.innerHTML = originalHTML;
+      btn.disabled = false;
+      showToast('Network error', 'error');
+    }
+  }
+
   async function deleteSubscription(id, btn) {
     if (!confirm('Delete this subscription?')) return;
     try {
@@ -240,7 +382,9 @@
         card.style.opacity = '0';
         card.style.transform = 'scale(0.95)';
         setTimeout(() => card.remove(), 300);
-        showToast('Subscription deleted');
+        showToast('Subscription deleted', 'success');
+        
+        if (typeof confetti !== 'undefined') confetti({ particleCount: 60, spread: 45, origin: { y: 1 } });
       } else { showToast(data.message || 'Error', 'error'); }
     } catch { showToast('Network error', 'error'); }
   }

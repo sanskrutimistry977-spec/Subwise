@@ -21,6 +21,34 @@ const createNotification = async ({ userId, type, title, message, linkedId = nul
 };
 
 /**
+ * Create a notification ONLY if one of the same type and linkedId was not 
+ * already created today. This prevents spam from daily cron jobs.
+ */
+const createIfNotExists = async ({ userId, type, title, message, linkedId = null }) => {
+  try {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const query = { userId, type, createdAt: { $gte: todayStart } };
+    if (linkedId) query.linkedId = linkedId;
+    else query.title = title; // for budget/system notifications without linkedId
+
+    const existing = await Notification.findOne(query);
+    if (existing) return; // already notified today
+
+    await Notification.create({ userId, type, title, message, linkedId });
+  } catch (err) {
+    console.error('[NOTIFICATION] Failed to createIfNotExists:', err.message);
+  }
+};
+
+/**
+ * Delete a notification.
+ */
+const deleteNotification = async (notificationId, userId) =>
+  Notification.findOneAndDelete({ _id: notificationId, userId });
+
+/**
  * Get all notifications for a user, newest first.
  */
 const getNotifications = async (userId, limit = 50) =>
@@ -44,7 +72,7 @@ const markRead = async (notificationId, userId) =>
 const markAllRead = async (userId) =>
   Notification.updateMany({ userId, isRead: false }, { isRead: true });
 
-module.exports = { createNotification, getNotifications, getUnreadCount, markRead, markAllRead };
+module.exports = { createNotification, createIfNotExists, deleteNotification, getNotifications, getUnreadCount, markRead, markAllRead };
 
 
 

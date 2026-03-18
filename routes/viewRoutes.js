@@ -4,7 +4,7 @@ const Plan = require('../models/Plan');
 const Subscription = require('../models/Subscription');
 const { verifyToken } = require('../middleware/authMiddleware');
 const { optionalAuth } = require('../middleware/authMiddleware');
-const { getUserSubscriptions, toMonthlyCost } = require('../services/subscriptionService');
+const { getUserSubscriptions, toMonthlyCost, calculateMoneySaved } = require('../services/subscriptionService');
 
 // Landing page — public
 router.get('/', optionalAuth, (req, res) => {
@@ -96,6 +96,8 @@ router.get('/dashboard', verifyToken, async (req, res, next) => {
       values: trendMonths.map((m) => parseFloat(m.total.toFixed(2))),
     };
 
+    const moneySaved = await calculateMoneySaved(req.user._id);
+
     res.render('user/dashboard', {
       title: 'Dashboard',
       layout: 'layouts/main',
@@ -110,6 +112,7 @@ router.get('/dashboard', verifyToken, async (req, res, next) => {
       budgetStatus,
       // Trend
       trendData,
+      moneySaved,
     });
   } catch (err) {
     next(err);
