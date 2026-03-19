@@ -82,7 +82,7 @@ router.get('/dashboard', verifyToken, async (req, res, next) => {
 
       trendMonths.forEach((m) => {
         const mStart = new Date(m.year, m.month, 1);
-        const mEnd   = new Date(m.year, m.month + 1, 0); // last day of month
+        const mEnd = new Date(m.year, m.month + 1, 0); // last day of month
         // Sub was active during this month if it started on or before end of month
         // and was not yet cancelled before start of month
         if (subStart <= mEnd && sub.status !== 'Expired') {
@@ -125,7 +125,7 @@ router.get('/renewals', verifyToken, async (req, res, next) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const in7Days  = new Date(today); in7Days.setDate(today.getDate() + 7);
+    const in7Days = new Date(today); in7Days.setDate(today.getDate() + 7);
     const in30Days = new Date(today); in30Days.setDate(today.getDate() + 30);
 
     // All active subscriptions sorted by next billing date
@@ -134,15 +134,15 @@ router.get('/renewals', verifyToken, async (req, res, next) => {
       .lean();
 
     const overdueList = allActive.filter(s => new Date(s.nextBillingDate) < today);
-    const next7Days   = allActive.filter(s => {
+    const next7Days = allActive.filter(s => {
       const d = new Date(s.nextBillingDate);
       return d >= today && d <= in7Days;
     });
-    const next30Days  = allActive.filter(s => {
+    const next30Days = allActive.filter(s => {
       const d = new Date(s.nextBillingDate);
       return d > in7Days && d <= in30Days;
     });
-    const laterList   = allActive.filter(s => new Date(s.nextBillingDate) > in30Days);
+    const laterList = allActive.filter(s => new Date(s.nextBillingDate) > in30Days);
 
     // Total cost of bills due in the next 30 days (using actual billing cost)
     const due30Total = [...next7Days, ...next30Days]
@@ -150,9 +150,9 @@ router.get('/renewals', verifyToken, async (req, res, next) => {
       .toFixed(2);
 
     res.render('user/renewals', {
-      title:       'Renewals',
-      layout:      'layouts/main',
-      active:      'renewals',
+      title: 'Renewals',
+      layout: 'layouts/main',
+      active: 'renewals',
       overdueList,
       next7Days,
       next30Days,
