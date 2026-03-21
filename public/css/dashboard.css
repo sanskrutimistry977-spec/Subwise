@@ -583,9 +583,12 @@ body {
   }
   
   .topbar {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
+    padding-left: 4rem; /* Space for the hamburger toggle */
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    height: 70px;
   }
   
   .overview {
@@ -611,7 +614,24 @@ body {
   }
   
   .mobile-menu-toggle {
-    display: none; /* Replaced by bottom navigation */
+    display: none; /* Replaced by topbar-hamburger */
+  }
+
+  .topbar-hamburger {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    background: var(--primary-color);
+    color: white;
+    border-radius: var(--radius-md);
+    border: none;
+    z-index: 1100;
   }
 }
 
@@ -704,11 +724,12 @@ body {
   }
 
   .sidebar {
-    display: none; /* remove sidebar from flow entirely on mobile */
+    display: flex; /* Ensure it's in the DOM to be toggled */
+    z-index: 1050;
   }
 
   .topbar-hamburger {
-    display: none; /* bottom nav handles navigation */
+    display: flex; /* Show the hamburger */
   }
 }
 
