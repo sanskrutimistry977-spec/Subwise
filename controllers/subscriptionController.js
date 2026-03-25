@@ -242,12 +242,21 @@ const exportSubscriptionsCSV = async (req, res, next) => {
 
     const headers = ['Service Name', 'Plan', 'Category', 'Cost (₹)', 'Billing Cycle', 'Monthly Cost (₹)', 'Status', 'Start Date', 'Next Billing', 'Health Score', 'Usage Frequency', 'Notes'];
 
+    const sanitizeCSV = (val) => {
+      if (typeof val !== 'string') return val;
+      // CSV Injection: prefix with single quote if it starts with special chars
+      if (['=', '+', '-', '@'].includes(val.charAt(0))) {
+        return `'${val}`;
+      }
+      return val;
+    };
+
     const rows = subscriptions.map(sub => {
       const monthly = toMonthlyCost(sub.cost, sub.billingCycle).toFixed(2);
-      return [
-        `"${(sub.serviceName || '').replace(/"/g, '""')}"`,
-        `"${(sub.planName || '').replace(/"/g, '""')}"`,
-        `"${(sub.category || '').replace(/"/g, '""')}"`,
+      const csvFields = [
+        sub.serviceName,
+        sub.planName,
+        sub.category,
         sub.cost,
         sub.billingCycle,
         monthly,
@@ -256,8 +265,13 @@ const exportSubscriptionsCSV = async (req, res, next) => {
         new Date(sub.nextBillingDate).toLocaleDateString('en-IN'),
         sub.healthScore,
         sub.usageFrequency,
-        `"${(sub.notes || '').replace(/"/g, '""')}"`
-      ].join(',');
+        sub.notes
+      ].map(f => {
+        const sanitized = sanitizeCSV(String(f || ''));
+        return `"${sanitized.replace(/"/g, '""')}"`;
+      });
+
+      return csvFields.join(',');
     });
 
     const csv = [headers.join(','), ...rows].join('\n');

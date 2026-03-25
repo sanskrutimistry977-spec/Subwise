@@ -36,7 +36,7 @@ cron.schedule('0 8 * * *', async () => {
       if (shouldNotify) {
         // --- In-app notification (always) ---
         const dayLabel = daysUntil === 0 ? 'today' : daysUntil === 1 ? 'tomorrow' : `in ${daysUntil} days`;
-        await createIfNotExists({
+        const created = await createIfNotExists({
           userId: user._id,
           type: 'renewal',
           title: `${sub.serviceName} renews ${dayLabel}`,
@@ -45,7 +45,7 @@ cron.schedule('0 8 * * *', async () => {
         });
 
         // --- Email reminder (only if user opted in) ---
-        if (user.notificationsEnabled) {
+        if (created && user.notificationsEnabled) {
           await sendRenewalReminder(user.email, { user, subscription: sub, daysUntil });
           reminded++;
         }

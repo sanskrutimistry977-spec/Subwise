@@ -15,6 +15,7 @@
     </div>
     <% if (unreadCount > 0) { %>
     <form action="/notifications/read-all" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button class="btn-outline btn-sm">
         <i class="fas fa-check-double"></i> Mark all read
       </button>
@@ -87,7 +88,11 @@ document.querySelectorAll('.notif-item:not(.notif-item--read)').forEach(el => {
     if (e.target.closest('.notif-item__link')) return;
 
     const id = this.dataset.id;
-    fetch('/notifications/read/' + id, { method: 'POST' }).catch(() => {});
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+    fetch('/notifications/read/' + id, {
+      method: 'POST',
+      headers: { 'x-csrf-token': csrf }
+    }).catch(() => {});
 
     this.classList.add('notif-item--read');
     this.querySelector('.notif-item__dot')?.remove();

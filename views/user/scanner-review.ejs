@@ -27,10 +27,8 @@
   <%
     const pct        = Math.round((scan.confidence || 0) * 100);
     const isPdf      = scan.fileType === 'pdf';
-    const isQuota    = scan.errorMessage && scan.errorMessage.includes('quota');
-    const isNoKey    = scan.errorMessage && scan.errorMessage.includes('OPENAI_API_KEY');
-    const isApiErr   = scan.errorMessage && !isQuota && !isNoKey && !isPdf;
-    const isManual   = isPdf || isQuota || isNoKey || isApiErr || pct === 0;
+    const isError    = !!scan.errorMessage;
+    const isManual   = isPdf || isError || pct === 0;
   %>
 
   <!-- Context banner based on what happened -->
@@ -39,26 +37,16 @@
     <i class="fas fa-file-pdf"></i>
     <div>
       <strong>PDF uploaded — manual entry required</strong>
-      <p>AI extraction works with image files (PNG, JPG). Fill in the details from your receipt below.</p>
+      <p>Self-hosted OCR works best with image files (PNG, JPG). Fill in the details from your receipt below.</p>
     </div>
   </div>
 
-  <% } else if (isQuota) { %>
+  <% } else if (isError) { %>
   <div class="scanner-quota-notice">
     <i class="fas fa-exclamation-triangle"></i>
     <div>
-      <strong>OpenAI quota exceeded — manual entry</strong>
-      <p>Your OpenAI API account has exceeded its quota. You can still add this subscription manually. 
-         <a href="https://platform.openai.com/settings/billing" target="_blank" rel="noopener">Check your OpenAI billing →</a></p>
-    </div>
-  </div>
-
-  <% } else if (isNoKey) { %>
-  <div class="scanner-manual-notice">
-    <i class="fas fa-key"></i>
-    <div>
-      <strong>AI extraction not configured</strong>
-      <p>Add your <code>OPENAI_API_KEY</code> to the <code>.env</code> file to enable automatic extraction. Fill in the details below.</p>
+      <strong>OCR extraction failed — manual entry</strong>
+      <p>There was an error processing the image: <code><%= scan.errorMessage %></code>. You can still add this subscription manually below.</p>
     </div>
   </div>
 
@@ -100,6 +88,7 @@
 
   <!-- Review / Manual Fill Form -->
   <form action="/scanner/apply/<%= scan._id %>" method="POST" class="review-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
     <div class="review-form__grid">
 

@@ -2,9 +2,9 @@ const express = require('express');
 const router = express.Router();
 const Plan = require('../models/Plan');
 const Subscription = require('../models/Subscription');
-const { verifyToken } = require('../middleware/authMiddleware');
-const { optionalAuth } = require('../middleware/authMiddleware');
-const { getUserSubscriptions, toMonthlyCost, calculateMoneySaved } = require('../services/subscriptionService');
+const { verifyToken, optionalAuth } = require('../middleware/authMiddleware');
+const { getUserSubscriptions, calculateMoneySaved } = require('../services/subscriptionService');
+const { getDashboardAnalytics } = require('../services/analyticsService');
 
 // Landing page — public
 router.get('/', optionalAuth, (req, res) => {
@@ -43,75 +43,23 @@ router.get('/register', optionalAuth, (req, res) => {
 router.get('/dashboard', verifyToken, async (req, res, next) => {
   try {
     const { subscriptions, stats } = await getUserSubscriptions(req.user._id);
-
-    // Upcoming renewals (next 7 days)
-    const today = new Date();
-    const in7Days = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const upcoming = subscriptions.filter(
-      (s) => s.status === 'Active' && s.nextBillingDate >= today && s.nextBillingDate <= in7Days
-    );
-
-    // ── Budget data ──
-    const budgetLimit = req.user.budgetLimit || null;
-    const monthlySpent = parseFloat(stats.totalCost);
-    let budgetPct = null;
-    let budgetStatus = null; // 'ok' | 'warning' | 'exceeded'
-    if (budgetLimit) {
-      budgetPct = Math.min(Math.round((monthlySpent / budgetLimit) * 100), 999);
-      budgetStatus = budgetPct >= 100 ? 'exceeded' : budgetPct >= 80 ? 'warning' : 'ok';
-    }
-
-    // ── 6-month spending trend ──
-    // Build last 6 calendar months
-    const trendMonths = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
-      trendMonths.push({
-        label: d.toLocaleString('en-IN', { month: 'short', year: '2-digit' }),
-        year: d.getFullYear(),
-        month: d.getMonth(), // 0-indexed
-        total: 0,
-      });
-    }
-
-    // For each active subscription: allocate its monthly cost to every month it was active
-    const allSubs = await Subscription.find({ userId: req.user._id });
-    allSubs.forEach((sub) => {
-      const monthlyCost = toMonthlyCost(sub.cost, sub.billingCycle);
-      const subStart = new Date(sub.startDate);
-
-      trendMonths.forEach((m) => {
-        const mStart = new Date(m.year, m.month, 1);
-        const mEnd = new Date(m.year, m.month + 1, 0); // last day of month
-        // Sub was active during this month if it started on or before end of month
-        // and was not yet cancelled before start of month
-        if (subStart <= mEnd && sub.status !== 'Expired') {
-          m.total += monthlyCost;
-        }
-      });
-    });
-
-    const trendData = {
-      labels: trendMonths.map((m) => m.label),
-      values: trendMonths.map((m) => parseFloat(m.total.toFixed(2))),
-    };
-
+    const analytics = await getDashboardAnalytics(req.user, subscriptions, stats);
     const moneySaved = await calculateMoneySaved(req.user._id);
 
     res.render('user/dashboard', {
       title: 'Dashboard',
       layout: 'layouts/main',
       stats,
-      upcoming,
+      upcoming: analytics.upcoming,
       recentSubscriptions: subscriptions.slice(0, 5),
       active: 'dashboard',
       // Budget
-      budgetLimit,
-      monthlySpent,
-      budgetPct,
-      budgetStatus,
+      budgetLimit: analytics.budgetLimit,
+      monthlySpent: analytics.monthlySpent,
+      budgetPct: analytics.budgetPct,
+      budgetStatus: analytics.budgetStatus,
       // Trend
-      trendData,
+      trendData: analytics.trendData,
       moneySaved,
     });
   } catch (err) {

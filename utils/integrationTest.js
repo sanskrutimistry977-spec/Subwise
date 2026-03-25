@@ -345,8 +345,8 @@ async function testUserLogout() {
   log.section('Test 9: User Logout');
   
   try {
-    log.request('GET', '/logout');
-    const response = await makeRequest('GET', '/logout', null, true);
+    log.request('POST', '/logout');
+    const response = await makeRequest('POST', '/logout', null, true);
     
     if (response.statusCode === 200) {
       log.success('User logged out successfully');

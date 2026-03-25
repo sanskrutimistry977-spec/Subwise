@@ -17,6 +17,7 @@
   <section class="profile-section">
     <h3>Personal Information</h3>
     <form action="/profile" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="form-row">
         <div class="form-group">
           <label>Full Name</label>
@@ -64,6 +65,7 @@
   <section class="profile-section">
     <h3>Change Password</h3>
     <form action="/profile/password" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="form-group">
         <label>Current Password</label>
         <input type="password" name="currentPassword" required>

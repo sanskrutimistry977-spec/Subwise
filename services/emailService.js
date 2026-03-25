@@ -253,9 +253,41 @@ const sendPasswordResetEmail = async (toEmail, { name, resetToken }) => {
   });
 };
 
+// ── 5. Inactivity Alert ───────────────────────────────────────────────────────
+const sendInactivityAlert = async (toEmail, { name, serviceName, cost, billingCycle, daysSince }) => {
+  const urgencyColor = daysSince >= 30 ? '#ef4444' : '#a855f7';
+  const urgencyLabel = daysSince >= 30 ? '🔴 Subscription Unused' : '🟣 Usage Warning';
+
+  const body = `
+    <h1 style="margin:0 0 6px;font-size:22px;font-weight:800;color:#0f172a;">${urgencyLabel}</h1>
+    <p style="margin:0 0 20px;font-size:15px;color:#64748b;">
+      Hi <strong style="color:#0f172a;">${name}</strong>, we noticed you haven't logged any usage for 
+      <strong style="color:#0f172a;">${serviceName}</strong> in <strong>${daysSince} days</strong>.
+    </p>
+    
+    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:24px;">
+      ${infoRow('Service', serviceName)}
+      ${infoRow('Cost', `₹${cost} / ${billingCycle}`)}
+      ${infoRow('Last Used', `${daysSince} days ago`)}
+    </table>
+
+    <p style="font-size:14px;color:#64748b;margin-bottom:16px;">
+      If you're no longer using this service, you could save money by pausing or cancelling it.
+    </p>
+    ${btn(`${APP_URL}/subscriptions`, 'Review Subscriptions', urgencyColor)}
+  `;
+
+  return sendMail({
+    to: toEmail,
+    subject: `${daysSince >= 30 ? '🔴' : '🟣'} SubWise: ${serviceName} unused for ${daysSince} days`,
+    html: wrapEmail('Inactivity Alert', urgencyColor, body),
+  });
+};
+
 module.exports = {
   sendRenewalReminder,
   sendWelcomeEmail,
   sendPasswordResetEmail,
   sendBudgetAlert,
+  sendInactivityAlert,
 };

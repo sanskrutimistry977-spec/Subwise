@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Subscription = require('../models/Subscription');
 const { createIfNotExists } = require('../services/notificationService');
 const { toMonthlyCost } = require('../services/subscriptionService');
+const { sendBudgetAlert, sendInactivityAlert } = require('../services/emailService');
 
 /**
  * notificationChecker — runs at 9:00 AM IST every day
@@ -29,20 +30,26 @@ cron.schedule('0 9 * * *', async () => {
         const pct = Math.round((monthlySpent / user.budgetLimit) * 100);
 
         if (pct >= 100) {
-          await createIfNotExists({
+          const created = await createIfNotExists({
             userId: user._id,
             type: 'budget',
             title: `🚨 Budget exceeded! You're at ${pct}%`,
             message: `You've spent ₹${monthlySpent.toFixed(0)} which is over your ₹${user.budgetLimit} monthly budget. Consider pausing low-value subscriptions.`,
           });
+          if (created && user.notificationsEnabled) {
+            await sendBudgetAlert(user.email, { name: user.name, spent: monthlySpent, limit: user.budgetLimit });
+          }
           budgetAlerts++;
         } else if (pct >= 80) {
-          await createIfNotExists({
+          const created = await createIfNotExists({
             userId: user._id,
             type: 'budget',
             title: `⚠️ You've used ${pct}% of your budget`,
             message: `You've spent ₹${monthlySpent.toFixed(0)} of your ₹${user.budgetLimit} budget. Only ₹${(user.budgetLimit - monthlySpent).toFixed(0)} remaining this month.`,
           });
+          if (created && user.notificationsEnabled) {
+            await sendBudgetAlert(user.email, { name: user.name, spent: monthlySpent, limit: user.budgetLimit });
+          }
           budgetAlerts++;
         }
       }
@@ -58,13 +65,22 @@ cron.schedule('0 9 * * *', async () => {
         // Notify at exactly 14 days and 30 days inactive
         if (daysSince === 14 || daysSince === 30) {
           const urgency = daysSince >= 30 ? '🔴' : '🟡';
-          await createIfNotExists({
+          const created = await createIfNotExists({
             userId: user._id,
             type: 'inactivity',
             title: `${urgency} ${sub.serviceName} unused for ${daysSince} days`,
             message: `You haven't logged any usage of ${sub.serviceName} in ${daysSince} days. Is it still worth ₹${toMonthlyCost(sub.cost, sub.billingCycle).toFixed(0)}/month? Consider pausing or cancelling.`,
             linkedId: sub._id,
           });
+          if (created && user.notificationsEnabled) {
+            await sendInactivityAlert(user.email, { 
+              name: user.name, 
+              serviceName: sub.serviceName, 
+              cost: sub.cost, 
+              billingCycle: sub.billingCycle,
+              daysSince 
+            });
+          }
           inactivityAlerts++;
         }
       }

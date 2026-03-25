@@ -16,7 +16,8 @@
  * @returns {number} Score between 20–100
  */
 const calculateHealthScore = (usageFrequency, cost) => {
-  const usage = Math.max(0, Math.min(100, parseInt(usageFrequency) || 50));
+  const usageRaw = parseInt(usageFrequency);
+  const usage = Math.max(0, Math.min(100, isNaN(usageRaw) ? 50 : usageRaw));
   const monthlyRupees = parseFloat(cost) || 0;
 
   // Estimated uses per month based on 0-100 scale (100 = 30 days)
