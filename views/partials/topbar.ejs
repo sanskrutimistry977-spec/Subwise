@@ -91,66 +91,34 @@
       listEl.innerHTML = '<div class="notif-dropdown__empty"><i class="fas fa-bell-slash"></i><p>No notifications yet.</p></div>';
       return;
     }
-    // Avoid innerHTML injection: notification fields may contain user-provided content.
-    listEl.innerHTML = '';
+    listEl.innerHTML = notifications.map(n => `
+      <div class="notif-dropdown__item ${n.isRead ? 'notif-dropdown__item--read' : ''}"
+           data-id="${n._id}" data-linked="${n.linkedId || ''}">
+        <span class="notif-dropdown__icon" style="color:${TYPE_COLORS[n.type] || TYPE_COLORS.system}">
+          <i class="fas ${TYPE_ICONS[n.type] || 'fa-bell'}"></i>
+        </span>
+        <span class="notif-dropdown__body">
+          <span class="notif-dropdown__title">${n.title}</span>
+          <span class="notif-dropdown__msg">${n.message}</span>
+        </span>
+        ${!n.isRead ? '<span class="notif-dropdown__dot"></span>' : ''}
+      </div>
+    `).join('');
 
-    notifications.forEach((n) => {
-      const item = document.createElement('div');
-      item.className = `notif-dropdown__item ${n.isRead ? 'notif-dropdown__item--read' : ''}`;
-      item.dataset.id = n._id;
-      item.dataset.linked = n.linkedId || '';
-
-      const icon = document.createElement('span');
-      icon.className = 'notif-dropdown__icon';
-      icon.style.color = TYPE_COLORS[n.type] || TYPE_COLORS.system;
-      const iconI = document.createElement('i');
-      iconI.className = `fas ${TYPE_ICONS[n.type] || 'fa-bell'}`;
-      icon.appendChild(iconI);
-
-      const body = document.createElement('span');
-      body.className = 'notif-dropdown__body';
-
-      const titleEl = document.createElement('span');
-      titleEl.className = 'notif-dropdown__title';
-      titleEl.textContent = String(n.title || '');
-
-      const msgEl = document.createElement('span');
-      msgEl.className = 'notif-dropdown__msg';
-      msgEl.textContent = String(n.message || '');
-
-      body.appendChild(titleEl);
-      body.appendChild(msgEl);
-
-      item.appendChild(icon);
-      item.appendChild(body);
-
-      if (!n.isRead) {
-        const dot = document.createElement('span');
-        dot.className = 'notif-dropdown__dot';
-        item.appendChild(dot);
-      }
-
-      item.addEventListener('click', () => {
-        const id = item.dataset.id;
-        const linked = item.dataset.linked;
-
-        if (!item.classList.contains('notif-dropdown__item--read')) {
-          const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
-          fetch('/notifications/read/' + id, {
-            method: 'POST',
-            headers: { 'x-csrf-token': csrf }
-          }).catch(() => {});
-          item.classList.add('notif-dropdown__item--read');
-          item.querySelector('.notif-dropdown__dot')?.remove();
+    listEl.querySelectorAll('.notif-dropdown__item').forEach(el => {
+      el.addEventListener('click', () => {
+        const id     = el.dataset.id;
+        const linked = el.dataset.linked;
+        if (!el.classList.contains('notif-dropdown__item--read')) {
+          fetch('/notifications/read/' + id, { method: 'POST' }).catch(() => {});
+          el.classList.add('notif-dropdown__item--read');
+          el.querySelector('.notif-dropdown__dot')?.remove();
           const cur = parseInt(badge.textContent) || 0;
           if (cur <= 1) badge.style.display = 'none';
           else badge.textContent = cur - 1;
         }
-
         if (linked) window.location.href = '/subscriptions/' + linked;
       });
-
-      listEl.appendChild(item);
     });
   }
 

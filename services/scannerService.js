@@ -53,16 +53,16 @@ const extractFromBuffer = async (buffer, mimeType, fileName = 'upload') => {
       category:        'Other'
     };
 
-    // Simple confidence score (more fields => higher trust)
-    const keyFields = ['serviceName', 'cost', 'billingCycle', 'nextBillingDate'];
-    const filled = keyFields.filter((f) => extracted[f] != null && extracted[f] !== '').length;
+    // Simple confidence score
+    const keyFields = ['serviceName', 'cost'];
+    const filled = keyFields.filter(f => extracted[f] != null).length;
     const confidence = parseFloat((filled / keyFields.length).toFixed(2));
 
-    return {
-      extracted,
-      confidence,
-      rawText: rawText.slice(0, 1200), // Keep sample for debugging
-      skipReason: confidence >= 0.5 ? null : 'low_confidence',
+    return { 
+      extracted, 
+      confidence, 
+      rawText: rawText.slice(0, 1000), // Keep a sample for debugging
+      skipReason: confidence > 0 ? null : 'low_confidence' 
     };
 
   } catch (err) {

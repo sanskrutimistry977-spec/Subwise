@@ -1,17 +1,17 @@
 require('dotenv').config();
 const express = require('express');
+const http = require('http');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 const session = require('express-session');
 const flash = require('connect-flash');
 const ejsLayouts = require('express-ejs-layouts');
 const cors = require('cors');
-const helmet = require('helmet');
+const { Server } = require('socket.io');
 
 const { connectDB, getDBStatus } = require('./config/db');
 const { errorMiddleware, notFound } = require('./middleware/errorMiddleware');
 const { apiLimiter } = require('./middleware/rateLimiter');
-const { doubleCsrfProtection, generateCsrfToken, invalidCsrfTokenError } = require('./middleware/csrfMiddleware');
 
 // --- IMPORT ROUTES ---
 const viewRoutes = require('./routes/viewRoutes');
@@ -19,16 +19,54 @@ const authRoutes = require('./routes/authRoutes');
 const subscriptionRoutes = require('./routes/subscriptionRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
-const scannerRoutes = require('./routes/scannerRoutes');           // Phase 1
-const notificationRoutes = require('./routes/notificationRoutes'); // Phase 1
+const scannerRoutes = require('./routes/scannerRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 
 // --- CONNECT DATABASE ---
 connectDB();
 
 // --- INIT APP ---
 const app = express();
+const server = http.createServer(app);
 
-app.disable('x-powered-by');
+// --- SOCKET.IO ---
+const io = new Server(server, {
+  cors: {
+    origin: process.env.FRONTEND_URL || '*',
+    credentials: true,
+  },
+});
+
+// Socket.io connection handling
+io.on('connection', (socket) => {
+  // Join user to their own room for targeted notifications
+  socket.on('join', (userId) => {
+    if (userId) {
+      socket.join(`user:${userId}`);
+    }
+  });
+
+  socket.on('disconnect', () => {});
+});
+
+// Make io accessible to services
+app.set('io', io);
+
+// --- VAPID Push Notification Setup ---
+if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+  try {
+    const webpush = require('web-push');
+    webpush.setVapidDetails(
+      process.env.VAPID_EMAIL || 'mailto:admin@subwise.com',
+      process.env.VAPID_PUBLIC_KEY,
+      process.env.VAPID_PRIVATE_KEY
+    );
+    app.set('webpush', webpush);
+    console.log('🔔  VAPID push notifications configured');
+  } catch (err) {
+    console.warn('⚠️  VAPID setup failed:', err.message);
+  }
+}
 
 // --- VIEW ENGINE ---
 app.set('view engine', 'ejs');
@@ -36,45 +74,25 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(ejsLayouts);
 app.set('layout', 'layouts/main');
 
+// --- CORS ---
+const corsOrigin = process.env.FRONTEND_URL || '*';
+app.use(cors({ origin: corsOrigin, credentials: true }));
+
 // --- BODY PARSERS ---
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cookieParser(process.env.SESSION_SECRET || 'subwise_cookie_secret'));
+app.use(cookieParser());
 
-// --- CORS ---
-const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  'http://localhost:3000',
-  'http://127.0.0.1:3000'
-].filter(Boolean);
+// --- STATIC FILES ---
+app.use(express.static(path.join(__dirname, 'public')));
 
-app.use(cors({
-  origin: function (origin, callback) {
-    // allow requests with no origin (like mobile apps) or 'null' origin or local origins
-    if (!origin || origin === 'null' || origin.includes('localhost') || origin.includes('127.0.0.1')) {
-      return callback(null, true);
-    }
-    
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      return callback(null, true);
-    }
-    
-    console.error(`[CORS BLOCKED] Origin: ${origin}`);
-    return callback(new Error('The CORS policy for this site does not allow access from the specified Origin.'), false);
-  },
-  credentials: true
-}));
-
-// --- SECURITY HEADERS ---
-app.use(helmet());
-
-// --- SESSION ---
+// --- SESSION (for connect-flash only — auth uses JWT cookie) ---
 app.use(session({
   secret: process.env.SESSION_SECRET || 'subwise_dev_session_secret',
-  resave: true,
-  saveUninitialized: true,
+  resave: false,
+  saveUninitialized: false,
   cookie: {
-    secure: false,
+    secure: process.env.NODE_ENV === 'production',
     httpOnly: true,
     maxAge: 7 * 24 * 60 * 60 * 1000
   }
@@ -83,18 +101,14 @@ app.use(session({
 // --- FLASH MESSAGES ---
 app.use(flash());
 
-// --- CSRF PROTECTION ---
-app.use(doubleCsrfProtection);
-
 // --- GLOBAL TEMPLATE VARIABLES ---
 app.use((req, res, next) => {
   res.locals.success = req.flash('success');
   res.locals.error = req.flash('error');
   res.locals.user = res.locals.user || null;
   res.locals.appName = 'SubWise';
-  if (req.method === 'GET') {
-    res.locals.csrfToken = generateCsrfToken(req, res);
-  }
+  // Pass VAPID public key to all templates for push subscription
+  res.locals.vapidPublicKey = process.env.VAPID_PUBLIC_KEY || '';
   next();
 });
 
@@ -107,8 +121,8 @@ app.use('/', authRoutes);
 app.use('/subscriptions', subscriptionRoutes);
 app.use('/admin', adminRoutes);
 app.use('/analytics', analyticsRoutes);
-app.use('/scanner', scannerRoutes);           // Phase 1
-app.use('/notifications', notificationRoutes); // Phase 1
+app.use('/scanner', scannerRoutes);
+app.use('/notifications', notificationRoutes);
 
 // --- BACKGROUND JOBS ---
 if (process.env.NODE_ENV !== 'test') {
@@ -127,40 +141,21 @@ app.get('/health', (req, res) => {
     uptime: Math.floor(process.uptime()) + 's',
     database: db,
     environment: process.env.NODE_ENV || 'development',
+    socketio: io ? 'active' : 'inactive',
   });
 });
 
 // --- ERROR HANDLING ---
 app.use(notFound);
-
-app.use((err, req, res, next) => {
-  if (err === invalidCsrfTokenError) {
-    console.error(`[CSRF FAILURE] Path: ${req.path}`);
-    console.error(` - Cookie: ${req.cookies['x-csrf-token']}`);
-    console.error(` - Body Token: ${req.body._csrf}`);
-    console.error(` - Header Token: ${req.headers['x-csrf-token']}`);
-    
-    if (req.xhr || req.headers.accept?.includes('json')) {
-      return res.status(403).json({
-        error: 'Invalid CSRF token',
-        message: 'The form has expired or the CSRF token is invalid. Please refresh the page.'
-      });
-    }
-    req.flash('error', 'Session expired or invalid form submisson. Please try again.');
-    res.redirect('back');
-  } else {
-    next(err);
-  }
-});
-
 app.use(errorMiddleware);
 
 // --- START SERVER ---
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log('\n🚀  SubWise running  ->  http://localhost:' + PORT);
   console.log('📦  Environment     ->  ' + (process.env.NODE_ENV || 'development'));
+  console.log('🔌  Socket.io       ->  active');
   console.log('🏥  Health check    ->  http://localhost:' + PORT + '/health\n');
 });
 
-module.exports = app;
+module.exports = { app, server, io };

@@ -16,7 +16,6 @@
   <!-- Upload card -->
   <section class="scanner-upload-card">
     <form action="/scanner/upload" method="POST" enctype="multipart/form-data" id="scanForm">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
       <div class="drop-zone" id="dropZone">
         <input type="file" name="invoice" id="invoiceInput"
@@ -111,7 +110,6 @@
           <% } %>
           <form action="/scanner/delete/<%= scan._id %>" method="POST" style="display:inline"
                 onsubmit="return confirm('Delete this scan record?')">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
             <button class="btn-sm btn-danger" title="Delete">
               <i class="fas fa-trash"></i>
             </button>

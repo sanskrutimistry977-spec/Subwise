@@ -42,11 +42,7 @@ const userSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true
-    },
-
-    // Password reset (1-hour expiring token)
-    passwordResetToken: { type: String, default: null, select: false },
-    passwordResetExpires: { type: Date, default: null, select: false }
+    }
   },
   {
     timestamps: true // createdAt, updatedAt auto-managed

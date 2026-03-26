@@ -45,7 +45,6 @@
     <h3><i class="fas fa-clipboard-list"></i> Subscription Details</h3>
 
     <form action="<%= formAction %>" method="POST" id="subscriptionForm">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div class="form-grid">
 
         <div class="form-group">
@@ -156,11 +155,21 @@
   function previewHealthScore() {
     const usage = parseInt(usageSlider.value);
     const cost = parseFloat(costInput.value) || 0;
-    let score = usage * 0.7;
-    if (cost <= 500) score += 30;
-    else if (cost <= 1000) score += 20;
-    else if (cost <= 2000) score += 10;
-    else score += 5;
+
+    // Match server-side algorithm (services/healthScore.js)
+    const monthlyUses = (usage / 100) * 30;
+    const actualUses = Math.max(1, monthlyUses);
+    const costPerUse = cost / actualUses;
+
+    let score = 0;
+    // Usage frequency contributes 50%
+    score += usage * 0.5;
+    // Cost-per-use value contributes 50%
+    if (costPerUse <= 20)       score += 50;  // ₹20/use = excellent
+    else if (costPerUse <= 50)  score += 40;  // ₹50/use = good
+    else if (costPerUse <= 100) score += 25;  // ₹100/use = fair
+    else                        score += 10;  // >₹100/use = poor
+
     score = Math.max(20, Math.min(100, Math.round(score)));
 
     document.getElementById('healthScoreNumber').textContent = score;

@@ -10,7 +10,6 @@
     <p>Sign in to access your dashboard</p>
 
     <form action="/login" method="POST">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <!-- Hidden role — always 'user' unless admin param is present -->
       <% if (typeof adminLogin !== 'undefined' && adminLogin) { %>
         <div class="form-group" style="margin-bottom:1rem;">
@@ -30,9 +29,6 @@
 
       <label for="password">Password</label>
       <input type="password" name="password" id="password" placeholder="Enter your password" required autocomplete="current-password">
-      <div style="text-align:right; margin-bottom: 1rem;">
-        <a href="/forgot-password" style="font-size:0.85rem; color:var(--primary-color);">Forgot Password?</a>
-      </div>
 
       <button type="submit" class="btn-primary" style="width:100%;margin-top:1rem;">
         <i class="fas fa-sign-in-alt"></i> Sign In
@@ -42,9 +38,13 @@
     <div class="switch-auth">
       Don't have an account? <a href="/register">Sign up here</a>
     </div>
-    <div class="switch-auth" style="margin-top:0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
-      <a href="/admin/login" style="color:var(--warning-color); font-size: 0.85rem;"><i class="fas fa-shield-alt"></i> Staff & Admin Login</a>
+    <div class="switch-auth" style="margin-top:0.5rem;">
       <a href="/" style="color:var(--text-secondary);">← Back to Home</a>
+    </div>
+    <div class="switch-auth" style="margin-top:0.5rem;">
+      <a href="/admin/login" style="color:var(--text-secondary);font-size:0.8rem;">
+        <i class="fas fa-shield-alt"></i> Admin Login
+      </a>
     </div>
   </div>
 </div>

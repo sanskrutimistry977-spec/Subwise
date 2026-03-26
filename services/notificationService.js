@@ -34,13 +34,11 @@ const createIfNotExists = async ({ userId, type, title, message, linkedId = null
     else query.title = title; // for budget/system notifications without linkedId
 
     const existing = await Notification.findOne(query);
-    if (existing) return false; // already notified today
+    if (existing) return; // already notified today
 
     await Notification.create({ userId, type, title, message, linkedId });
-    return true;
   } catch (err) {
     console.error('[NOTIFICATION] Failed to createIfNotExists:', err.message);
-    return false;
   }
 };
 

@@ -46,6 +46,11 @@ const notificationSchema = new mongoose.Schema(
       ref: 'Subscription',
       default: null,
     },
+    // Email deduplication: true = email already sent for this notification
+    emailSent: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );

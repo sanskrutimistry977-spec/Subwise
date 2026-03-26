@@ -1,7 +1,6 @@
 const jwt = require('jsonwebtoken');
-const crypto = require('crypto');
 const User = require('../models/User');
-const { sendWelcomeEmail, sendPasswordResetEmail } = require('../services/emailService');
+const { sendWelcomeEmail } = require('../services/emailService');
 const { ROLES } = require('../config/constants');
 
 /**
@@ -23,8 +22,7 @@ const sendTokenResponse = (user, statusCode, req, res) => {
     expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
     httpOnly: true, // Cannot be accessed by client-side JS
     secure: process.env.NODE_ENV === 'production', // HTTPS only in prod
-    // Reduce CSRF risk by preventing cookie from being sent on cross-site requests
-    sameSite: 'strict'
+    sameSite: 'lax'
   };
 
   res.cookie('token', token, cookieOptions);
@@ -122,84 +120,6 @@ const logout = (req, res) => {
   res.cookie('token', '', { expires: new Date(0), httpOnly: true });
   req.flash('success', 'Logged out successfully.');
   res.redirect('/login');
-};
-
-// ─── FORGOT PASSWORD ───────────────────────────────────────────────────────
-
-const forgotPassword = async (req, res, next) => {
-  try {
-    const email = (req.body.email || '').toLowerCase().trim();
-
-    if (!email) {
-      req.flash('error', 'Please enter your email address.');
-      return res.redirect('/forgot-password');
-    }
-
-    // Always respond with the same message to avoid account enumeration.
-    const user = await User.findOne({ email });
-    if (!user) {
-      req.flash('success', 'If an account exists, you will receive a reset link shortly.');
-      return res.redirect('/login');
-    }
-
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetTokenHash = crypto.createHash('sha256').update(resetToken).digest('hex');
-
-    // Token stored hashed in DB
-    user.passwordResetToken = resetTokenHash;
-    user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
-    await user.save({ validateBeforeSave: false });
-
-    // Fire-and-forget email sending
-    sendPasswordResetEmail(user.email, { name: user.name, resetToken }).catch(() => {});
-
-    req.flash('success', 'If an account exists, you will receive a reset link shortly.');
-    res.redirect('/login');
-  } catch (err) {
-    next(err);
-  }
-};
-
-// ─── RESET PASSWORD ────────────────────────────────────────────────────────
-
-const resetPassword = async (req, res, next) => {
-  try {
-    const { token } = req.params;
-    const newPassword = req.body.newPassword || '';
-    const confirmNewPassword = req.body.confirmNewPassword || '';
-
-    if (!newPassword || newPassword.length < 6) {
-      req.flash('error', 'Password must be at least 6 characters.');
-      return res.redirect(`/reset-password/${token}`);
-    }
-
-    if (newPassword !== confirmNewPassword) {
-      req.flash('error', 'New passwords do not match.');
-      return res.redirect(`/reset-password/${token}`);
-    }
-
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-
-    const user = await User.findOne({
-      passwordResetToken: tokenHash,
-      passwordResetExpires: { $gt: Date.now() }
-    });
-
-    if (!user) {
-      req.flash('error', 'Reset link is invalid or has expired.');
-      return res.redirect('/forgot-password');
-    }
-
-    user.password = newPassword; // triggers pre-save hashing
-    user.passwordResetToken = null;
-    user.passwordResetExpires = null;
-    await user.save();
-
-    req.flash('success', 'Password reset successfully. Please log in.');
-    res.redirect('/login');
-  } catch (err) {
-    next(err);
-  }
 };
 
 // ─── API: REGISTER ────────────────────────────────────────────────────────────
@@ -313,8 +233,6 @@ module.exports = {
   register,
   login,
   logout,
-  forgotPassword,
-  resetPassword,
   apiRegister,
   apiLogin,
   getProfile,
