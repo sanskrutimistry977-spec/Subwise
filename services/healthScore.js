@@ -1,23 +1,27 @@
 /**
  * healthScore.js — Server-side Health Score calculation
- * Migrated from: SubWise/js/add-subscription.js → updateHealthScore()
  *
  * Algorithm: 3-factor scoring
- *   70% — Usage frequency
- *   30% — Cost reasonableness
+ *   50% — Usage frequency (slider/computed)
+ *   50% — Cost-per-use value
+ *   Time decay applied when usage logs exist
  *   Minimum score: 20
  */
 
 /**
- * Calculate health score for a subscription
- * Algorithm: Value-per-use calculation replacing the old static threshold formula
+ * Calculate health score for a subscription (basic — used at create/update time)
  * @param {number} usageFrequency - 0 to 100 (slider value)
- * @param {number} cost - Monthly cost in INR
+ * @param {number} cost - Cost per billing cycle
+ * @param {string} currency - Currency code (INR, USD, etc.)
  * @returns {number} Score between 20–100
  */
-const calculateHealthScore = (usageFrequency, cost) => {
+const calculateHealthScore = (usageFrequency, cost, currency = 'INR') => {
   const usage = Math.max(0, Math.min(100, parseInt(usageFrequency) || 50));
-  const monthlyRupees = parseFloat(cost) || 0;
+  const amount = parseFloat(cost) || 0;
+
+  // Normalize to INR for threshold consistency
+  const rates = { 'USD': 83, 'EUR': 90, 'GBP': 105, 'INR': 1 };
+  const monthlyRupees = amount * (rates[currency] || 1);
 
   // Estimated uses per month based on 0-100 scale (100 = 30 days)
   const monthlyUses = (usage / 100) * 30; 
@@ -32,13 +36,50 @@ const calculateHealthScore = (usageFrequency, cost) => {
   score += usage * 0.5;
 
   // Cost-per-use value contributes 50%
-  if (costPerUse <= 20)      score += 50;  // ₹20/use = excellent
-  else if (costPerUse <= 50) score += 40;  // ₹50/use = good
-  else if (costPerUse <= 100)score += 25;  // ₹100/use = fair
-  else                       score += 10;  // >₹100/use = poor
+  if (costPerUse <= 20)      score += 50;  // ₹20/use equivalent
+  else if (costPerUse <= 50) score += 40;  
+  else if (costPerUse <= 100)score += 25;  
+  else                       score += 10;  
 
   // Normalize: cap at 100, floor at 20
   return Math.max(20, Math.min(100, Math.round(score)));
+};
+
+/**
+ * Calculate health score with time-based decay from actual usage logs.
+ * Used by the daily cron to keep scores honest over time.
+ * @param {number} usageFrequency - 0 to 100
+ * @param {number} cost - Cost per billing cycle
+ * @param {Array} usageLog - Array of { loggedAt } entries
+ * @param {string} currency - Currency code
+ * @returns {number} Score between 20–100
+ */
+const calculateHealthScoreWithDecay = (usageFrequency, cost, usageLog = [], currency = 'INR') => {
+  let baseScore = calculateHealthScore(usageFrequency, cost, currency);
+
+  if (!usageLog || usageLog.length === 0) {
+    // No usage data at all — apply mild penalty (user never logged usage)
+    return Math.max(20, baseScore - 10);
+  }
+
+  // Find days since last usage
+  const lastLog = usageLog[usageLog.length - 1];
+  const daysSinceUse = Math.floor((new Date() - new Date(lastLog.loggedAt)) / (1000 * 60 * 60 * 24));
+
+  // Apply decay based on inactivity
+  if (daysSinceUse <= 3) {
+    // Used recently — no penalty
+  } else if (daysSinceUse <= 7) {
+    baseScore -= 5;  // Mild decay
+  } else if (daysSinceUse <= 14) {
+    baseScore -= 10; // Noticeable decay
+  } else if (daysSinceUse <= 30) {
+    baseScore -= 20; // Significant decay
+  } else {
+    baseScore -= 30; // Heavy decay — clearly unused
+  }
+
+  return Math.max(20, Math.min(100, Math.round(baseScore)));
 };
 
 /**
@@ -53,4 +94,4 @@ const getHealthLabel = (score) => {
   return { label: 'Low value — consider cancelling', level: 'poor' };
 };  
 
-module.exports = { calculateHealthScore, getHealthLabel };
+module.exports = { calculateHealthScore, calculateHealthScoreWithDecay, getHealthLabel };

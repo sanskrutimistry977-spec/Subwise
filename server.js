@@ -109,6 +109,25 @@ app.use((req, res, next) => {
   res.locals.appName = 'SubWise';
   // Pass VAPID public key to all templates for push subscription
   res.locals.vapidPublicKey = process.env.VAPID_PUBLIC_KEY || '';
+
+  // Dynamic currency symbol mapping
+  res.locals.getCurrencySymbol = (code) => {
+    const symbols = { 'INR': '₹', 'USD': '$', 'EUR': '€', 'GBP': '£' };
+    return symbols[code] || '₹';
+  };
+
+  // Dynamic currency icon mapping
+  res.locals.getCurrencyIcon = (code) => {
+    const icons = { 'INR': 'fa-rupee-sign', 'USD': 'fa-dollar-sign', 'EUR': 'fa-euro-sign', 'GBP': 'fa-pound-sign' };
+    return icons[code] || 'fa-rupee-sign';
+  };
+
+  // Helper to format currency values
+  res.locals.formatCurrency = (amount, code) => {
+    const symbol = res.locals.getCurrencySymbol(code);
+    return `${symbol}${parseFloat(amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  };
+  
   next();
 });
 

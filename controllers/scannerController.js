@@ -11,7 +11,7 @@ const ScannedDocument   = require('../models/ScannedDocument');
 const { extractFromBuffer }  = require('../services/scannerService');
 const { createNotification } = require('../services/notificationService');
 const { calculateHealthScore } = require('../services/healthScore');
-const { CATEGORIES, BILLING_CYCLES } = require('../config/constants');
+const { CATEGORIES, USER_CATEGORIES, BILLING_CYCLES } = require('../config/constants');
 
 // Flash messages per skipReason
 const SKIP_MESSAGES = {
@@ -106,7 +106,7 @@ const getReviewPage = async (req, res, next) => {
       layout:        'layouts/main',
       active:        'scanner',
       scan,
-      CATEGORIES,
+      CATEGORIES: USER_CATEGORIES,
       BILLING_CYCLES,
     });
   } catch (err) { next(err); }

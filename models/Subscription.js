@@ -39,6 +39,15 @@ const subscriptionSchema = new mongoose.Schema(
       enum: CATEGORIES,
       required: [true, 'Category is required']
     },
+    categoryType: {
+      type: String,
+      enum: ['Personal', 'Business', 'Utility', 'Software'],
+      default: 'Personal'
+    },
+    isAutoRenewing: {
+      type: Boolean,
+      default: true
+    },
     cost: {
       type: Number,
       required: [true, 'Cost is required'],

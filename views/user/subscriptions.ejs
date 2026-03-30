@@ -10,8 +10,8 @@
       <strong>
         <%= budgetStatus==='exceeded' ? 'Budget Exceeded!' : 'Budget Warning' %>
       </strong>
-      You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
-      <strong>₹<%= budgetLimit %></strong> budget (<%= budgetPct %>%).
+      You've spent <strong><%= formatCurrency(monthlySpent, user.currency) %></strong> of your
+      <strong><%= formatCurrency(budgetLimit, user.currency) %></strong> budget (<%= budgetPct %>%).
     </div>
     <a href="/profile" class="budget-banner-btn">Edit Budget</a>
   </div>
@@ -29,8 +29,7 @@
       <div class="card">
         <div class="card-icon card-icon--purple"><i class="fas fa-wallet"></i></div>
         <p>Monthly Spend</p>
-        <h3>₹<%= stats.totalCost %>
-        </h3>
+        <h3><%= formatCurrency(stats.totalCost, user.currency) %></h3>
       </div>
       <div class="card">
         <div class="card-icon card-icon--green"><i class="fas fa-tags"></i></div>
@@ -48,9 +47,16 @@
       </div>
     </section>
 
+    <div class="sub-header-row">
+      <h2>My Subscriptions</h2>
+      <div class="sub-search-container">
+        <i class="fas fa-search"></i>
+        <input type="text" id="subSearch" placeholder="Search subscriptions..." oninput="filterSubscriptions(this.value)">
+      </div>
+    </div>
+    
     <!-- Header + Filters -->
     <div class="sub-header">
-      <h2>My Subscriptions</h2>
       <div class="sub-header-actions">
         <form method="GET" action="/subscriptions" class="filter-bar">
           <select name="status" onchange="this.form.submit()">
@@ -105,7 +111,7 @@
                 </div>
               </div>
               <div class="sub-card-cost">
-                <span class="sub-card-cost-amount">₹<%= sub.cost %></span>
+                <span class="sub-card-cost-amount"><%= formatCurrency(sub.cost, user.currency) %></span>
                 <span class="sub-card-cost-cycle">/ <%= sub.billingCycle %></span>
               </div>
             </div>
@@ -212,6 +218,47 @@
 
           <!-- Card Insight styles -->
           <style>
+            .sub-header-row {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 1rem;
+              flex-wrap: wrap;
+              gap: 1rem;
+            }
+
+            .sub-search-container {
+              position: relative;
+              background: var(--bg-primary);
+              border: 1.5px solid var(--border-color);
+              border-radius: var(--radius-md);
+              display: flex;
+              align-items: center;
+              padding: 0 0.8rem;
+              transition: all var(--transition-fast);
+              min-width: 280px;
+            }
+
+            .sub-search-container:focus-within {
+              border-color: var(--primary-color);
+              box-shadow: 0 0 0 3px var(--primary-light);
+            }
+
+            .sub-search-container i {
+              color: var(--text-secondary);
+              font-size: 0.9rem;
+            }
+
+            .sub-search-container input {
+              border: none;
+              background: none;
+              padding: 0.6rem;
+              font-size: 0.85rem;
+              width: 100%;
+              outline: none;
+              color: var(--text-primary);
+            }
+
             .sub-card-insight {
               font-size: 0.75rem;
               padding: 0.6rem 0.75rem;
@@ -319,6 +366,30 @@
                 showToast('Network error.', 'error');
                 btn.innerHTML = original;
                 btn.disabled = false;
+              }
+            }
+
+            function filterSubscriptions(val) {
+              const term = val.toLowerCase().trim();
+              const cards = document.querySelectorAll('.subscription-card');
+              let visible = 0;
+              
+              cards.forEach(card => {
+                const name = card.querySelector('.sub-card-title').textContent.toLowerCase();
+                const plan = card.querySelector('.sub-card-plan').textContent.toLowerCase();
+                
+                if (!term || name.includes(term) || plan.includes(term)) {
+                  card.style.display = '';
+                  visible++;
+                } else {
+                  card.style.display = 'none';
+                }
+              });
+              
+              const grid = document.getElementById('subscriptionList');
+              const empty = document.querySelector('.empty-state');
+              if (visible === 0 && term) {
+                // If it exists, we could show a "no results" state, but for now we just hide cards
               }
             }
           </script>

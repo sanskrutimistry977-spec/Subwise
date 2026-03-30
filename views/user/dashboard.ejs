@@ -86,7 +86,7 @@
   <div class="card">
     <div class="card-icon card-icon--purple"><i class="fas fa-wallet"></i></div>
     <p>Monthly Spending</p>
-    <h3>₹<%= stats.totalCost %></h3>
+    <h3><%= formatCurrency(stats.totalCost, user.currency) %></h3>
     <% if (budgetLimit) { %>
       <span class="card-trend card-trend--<%= budgetStatus === 'ok' ? 'neutral' : 'down' %>">
         <%= budgetPct %>% of budget
@@ -119,13 +119,13 @@
   </div>
   <div class="budget-banner-text">
     <% if (budgetStatus === 'exceeded') { %>
-      <strong>Whoa! You're ₹<%= (monthlySpent - budgetLimit).toFixed(0) %> over budget</strong>
-      You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
-      <strong>₹<%= budgetLimit %></strong> budget. Time to pause some subscriptions or adjust your budget.
+      <strong>Whoa! You're <%= formatCurrency(monthlySpent - budgetLimit, user.currency) %> over budget</strong>
+      You've spent <strong><%= formatCurrency(monthlySpent, user.currency) %></strong> of your
+      <strong><%= formatCurrency(budgetLimit, user.currency) %></strong> budget. Time to pause some subscriptions or adjust your budget.
     <% } else { %>
       <strong>Careful! You're close to your limit</strong>
-      You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
-      <strong>₹<%= budgetLimit %></strong> budget. Only ₹<%= (budgetLimit - monthlySpent).toFixed(0) %> left this month.
+      You've spent <strong><%= formatCurrency(monthlySpent, user.currency) %></strong> of your
+      <strong><%= formatCurrency(budgetLimit, user.currency) %></strong> budget. Only <%= formatCurrency(budgetLimit - monthlySpent, user.currency) %> left this month.
     <% } %>
   </div>
   <a href="/subscriptions" class="budget-banner-btn">Review Now</a>
@@ -138,8 +138,8 @@
   <div class="budget-banner-icon">🎉</div>
   <div class="budget-banner-text">
     <strong>Great job! You're staying under budget</strong>
-    You've spent <strong>₹<%= monthlySpent.toFixed(0) %></strong> of your
-    <strong>₹<%= budgetLimit %></strong> budget (<%= budgetPct %>%).
+    You've spent <strong><%= formatCurrency(monthlySpent, user.currency) %></strong> of your
+    <strong><%= formatCurrency(budgetLimit, user.currency) %></strong> budget (<%= budgetPct %>%).
     Keep it up!
   </div>
 </div>
@@ -151,7 +151,7 @@
   <div class="budget-header">
     <div>
       <h2><i class="fas fa-wallet"></i> Monthly Budget</h2>
-      <p class="budget-subtitle">₹<%= monthlySpent.toFixed(0) %> of ₹<%= budgetLimit %> used</p>
+      <p class="budget-subtitle"><%= formatCurrency(monthlySpent, user.currency) %> of <%= formatCurrency(budgetLimit, user.currency) %> used</p>
     </div>
     <a href="/profile" class="budget-edit-btn"><i class="fas fa-edit"></i> Edit</a>
   </div>
@@ -159,9 +159,9 @@
     <div class="budget-fill budget-fill--<%= budgetStatus %>" style="width:<%= Math.min(budgetPct, 100) %>%"></div>
   </div>
   <div class="budget-labels">
-    <span>₹0</span>
+    <span><%= getCurrencySymbol(user.currency) %>0</span>
     <span class="budget-pct-label budget-pct--<%= budgetStatus %>"><%= budgetPct %>%</span>
-    <span>₹<%= budgetLimit %></span>
+    <span><%= formatCurrency(budgetLimit, user.currency) %></span>
   </div>
 </section>
 <% } else { %>
@@ -183,7 +183,7 @@
     %>
     <li class="<%= cls %>">
       <strong><%= sub.serviceName %></strong> —
-      ₹<%= sub.cost %> due <%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN') %>
+      <%= formatCurrency(sub.cost, user.currency) %> due <%= new Date(sub.nextBillingDate).toLocaleDateString('en-IN') %>
       <% if (days !== null) { %>(<%= days %> day<%= days !== 1 ? 's' : '' %>)<% } %>
     </li>
     <% }) %>
@@ -197,7 +197,7 @@
   <div class="money-saved-icon">💰</div>
   <div class="money-saved-content">
     <h3>You've Saved This Month</h3>
-    <div class="money-saved-amount">₹<%= moneySaved %></div>
+    <div class="money-saved-amount"><%= formatCurrency(moneySaved, user.currency) %></div>
     <p class="money-saved-desc">
       by canceling unused services.
       <% 
@@ -255,7 +255,7 @@
           <div class="sub-card-plan"><%= sub.planName %> &middot; <%= sub.category %></div>
         </div>
         <div class="sub-card-cost">
-          <span class="sub-card-cost-amount">₹<%= sub.cost %></span>
+          <span class="sub-card-cost-amount"><%= formatCurrency(sub.cost, user.currency) %></span>
           <span class="sub-card-cost-cycle">/ <%= sub.billingCycle %></span>
         </div>
       </div>
@@ -398,7 +398,7 @@
       data: {
         labels: <%- JSON.stringify(trendData.labels) %>,
         datasets: [{
-          label: 'Monthly Spend (₹)',
+          label: 'Monthly Spend (<%= getCurrencySymbol(user.currency) %>)',
           data: <%- JSON.stringify(trendData.values) %>,
           borderColor: '#0ea5e9',
           backgroundColor: 'rgba(14,165,233,0.08)',
@@ -412,9 +412,9 @@
       },
       options: {
         responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ₹' + ctx.parsed.y.toFixed(0) } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + '<%= getCurrencySymbol(user.currency) %>' + ctx.parsed.y.toFixed(0) } } },
         scales: {
-          y: { beginAtZero: true, ticks: { callback: v => '₹' + v, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
+          y: { beginAtZero: true, ticks: { callback: v => '<%= getCurrencySymbol(user.currency) %>' + v, font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.05)' } },
           x: { ticks: { font: { size: 11 } }, grid: { display: false } }
         }
       }

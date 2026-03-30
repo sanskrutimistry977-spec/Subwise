@@ -99,6 +99,22 @@ document.querySelectorAll('.notif-item:not(.notif-item--read)').forEach(el => {
       if (n <= 1) badge.style.display = 'none';
       else badge.textContent = n - 1;
     }
+
+    // Navigate to linked subscription if available
+    const link = this.querySelector('.notif-item__link');
+    if (link) {
+      window.location.href = link.getAttribute('href');
+    }
+  });
+});
+
+// Also make already-read notifications clickable for navigation
+document.querySelectorAll('.notif-item.notif-item--read').forEach(el => {
+  el.style.cursor = 'pointer';
+  el.addEventListener('click', function(e) {
+    if (e.target.closest('.notif-item__link')) return;
+    const link = this.querySelector('.notif-item__link');
+    if (link) window.location.href = link.getAttribute('href');
   });
 });
 </script>

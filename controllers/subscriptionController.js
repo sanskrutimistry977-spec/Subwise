@@ -1,6 +1,6 @@
 const subscriptionService = require('../services/subscriptionService');
 const Subscription = require('../models/Subscription');
-const { CATEGORIES, BILLING_CYCLES, SUBSCRIPTION_STATUSES } = require('../config/constants');
+const { CATEGORIES, USER_CATEGORIES, BILLING_CYCLES, SUBSCRIPTION_STATUSES } = require('../config/constants');
 const { calculateHealthScore, getHealthLabel } = require('../services/healthScore');
 const { toMonthlyCost } = require('../services/subscriptionService');
 
@@ -83,7 +83,7 @@ const getAddSubscriptionPage = async (req, res, next) => {
     res.render('user/add-subscription', {
       title: 'Add Subscription',
       layout: 'layouts/main',
-      categories: CATEGORIES,
+      categories: USER_CATEGORIES,
       billingCycles: BILLING_CYCLES,
       subscription: null, // null = add mode
       active: 'subscriptions'
@@ -108,7 +108,7 @@ const getEditSubscriptionPage = async (req, res, next) => {
     res.render('user/add-subscription', {
       title: 'Edit Subscription',
       layout: 'layouts/main',
-      categories: CATEGORIES,
+      categories: USER_CATEGORIES,
       billingCycles: BILLING_CYCLES,
       subscription, // non-null = edit mode
       active: 'subscriptions'
@@ -239,8 +239,13 @@ const updateSubscriptionForm = async (req, res, next) => {
 const exportSubscriptionsCSV = async (req, res, next) => {
   try {
     const subscriptions = await Subscription.find({ userId: req.user._id }).sort({ nextBillingDate: 1 });
+    const symbol = req.user.currency === 'USD' ? '$' : req.user.currency === 'EUR' ? '€' : req.user.currency === 'GBP' ? '£' : '₹';
 
-    const headers = ['Service Name', 'Plan', 'Category', 'Cost (₹)', 'Billing Cycle', 'Monthly Cost (₹)', 'Status', 'Start Date', 'Next Billing', 'Health Score', 'Usage Frequency', 'Notes'];
+    const headers = [
+      'Service Name', 'Plan', 'Category', 
+      `Cost (${symbol})`, 'Billing Cycle', `Monthly Cost (${symbol})`, 
+      'Status', 'Start Date', 'Next Billing', 'Health Score', 'Usage Frequency', 'Notes'
+    ];
 
     const rows = subscriptions.map(sub => {
       const monthly = toMonthlyCost(sub.cost, sub.billingCycle).toFixed(2);

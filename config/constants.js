@@ -1,6 +1,7 @@
 // App-wide constants — expanded for Phase 2
 
-const CATEGORIES = [
+// Clean list for user-facing dropdowns (no duplicates/legacy names)
+const USER_CATEGORIES = [
   'Entertainment',
   'Music',
   'News & Media',
@@ -17,13 +18,18 @@ const CATEGORIES = [
   'Home & Utilities',
   'Business SaaS',
   'Security',
+  'Insurance & Govt',
   'Other',
-  // Legacy aliases (kept for backward compatibility with existing data)
-  'Streaming',
-  'Development',
-  'Learning',
-  'Communication',
-  'Finance',
+];
+
+// Full list including legacy aliases — used ONLY for DB enum validation
+const CATEGORIES = [
+  ...USER_CATEGORIES,
+  'Streaming',      // → use 'Entertainment'
+  'Development',    // → use 'Software Dev'
+  'Learning',       // → use 'Education'
+  'Communication',  // → use 'Other'
+  'Finance',        // → use 'Finance & Legal'
 ];
 
 const BILLING_CYCLES = ['Monthly', 'Quarterly', 'Half-Yearly', 'Yearly'];
@@ -187,6 +193,7 @@ const SUBSCRIPTION_CATALOG = {
 
 module.exports = {
   CATEGORIES,
+  USER_CATEGORIES,
   BILLING_CYCLES,
   SUBSCRIPTION_STATUSES,
   ROLES,

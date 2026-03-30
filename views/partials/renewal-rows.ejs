@@ -40,7 +40,7 @@ const _today = new Date(); _today.setHours(0,0,0,0);
     </div>
 
     <div class="renewal-row__cost">
-      ₹<%= sub.cost %>
+      <%= formatCurrency(sub.cost, user.currency) %>
       <span class="renewal-row__cycle">/ <%= sub.billingCycle %></span>
     </div>
 

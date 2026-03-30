@@ -9,6 +9,10 @@ router.post('/register', authLimiter, authController.register);
 router.post('/login', authLimiter, authController.login);
 router.get('/logout', authController.logout);
 
+// Forgot / Reset Password
+router.post('/forgot-password', authLimiter, authController.forgotPassword);
+router.post('/reset-password/:token', authLimiter, authController.resetPassword);
+
 // Profile (protected)
 router.get('/profile', verifyToken, authController.getProfile);
 router.post('/profile', verifyToken, authController.updateProfile);

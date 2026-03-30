@@ -39,6 +39,18 @@ router.get('/register', optionalAuth, (req, res) => {
   res.render('auth/register', { title: 'Register', layout: 'layouts/auth' });
 });
 
+router.get('/forgot-password', optionalAuth, (req, res) => {
+  if (req.user) return res.redirect('/dashboard');
+  const authController = require('../controllers/authController');
+  authController.getForgotPasswordPage(req, res);
+});
+
+router.get('/reset-password/:token', optionalAuth, (req, res) => {
+  if (req.user) return res.redirect('/dashboard');
+  const authController = require('../controllers/authController');
+  authController.getResetPasswordPage(req, res);
+});
+
 // User dashboard — protected
 router.get('/dashboard', verifyToken, async (req, res, next) => {
   try {
@@ -83,9 +95,17 @@ router.get('/dashboard', verifyToken, async (req, res, next) => {
       trendMonths.forEach((m) => {
         const mStart = new Date(m.year, m.month, 1);
         const mEnd   = new Date(m.year, m.month + 1, 0); // last day of month
-        // Sub was active during this month if it started on or before end of month
-        // and was not yet cancelled before start of month
-        if (subStart <= mEnd && sub.status !== 'Expired') {
+
+        // Sub was active during this month if:
+        // 1. It started on or before the end of this month
+        // 2. It was NOT cancelled/paused/expired before this month started
+        const wasActiveInMonth = subStart <= mEnd && (
+          sub.status === 'Active' ||
+          // For cancelled/paused/expired: only count if the status change happened AFTER this month
+          (sub.updatedAt && new Date(sub.updatedAt) >= mStart)
+        );
+
+        if (wasActiveInMonth) {
           m.total += monthlyCost;
         }
       });
@@ -171,7 +191,27 @@ router.get('/recommendations', verifyToken, async (req, res, next) => {
     const query = { isActive: true };
     if (category && category !== 'all') query.category = category;
 
-    const plans = await Plan.find(query).sort({ featured: -1, rating: -1 });
+    let plans = await Plan.find(query).sort({ featured: -1, rating: -1 });
+    
+    // FALLBACK: If DB is empty, provide static recommendations so the page isn't empty
+    if (plans.length === 0) {
+      const staticPlans = [
+        { name: 'Netflix', category: 'Streaming', description: 'Watch TV shows and movies anytime, anywhere.', rating: 4.8, pricing: 'Starts at ₹149', defaultCost: 649, featured: true, tags: ['Movies', 'TV', 'Entertainment'] },
+        { name: 'Spotify', category: 'Music', description: 'Millions of songs and podcasts. Play on all your devices.', rating: 4.7, pricing: 'Starts at ₹119', defaultCost: 119, featured: true, tags: ['Music', 'Podcasts', 'Audio'] },
+        { name: 'AWS', category: 'Development', description: 'Amazon Web Services offers reliable, scalable cloud computing.', rating: 4.9, pricing: 'Pay as you go', defaultCost: 1000, featured: false, tags: ['Cloud', 'Hosting', 'DevOps'] },
+        { name: 'GitHub Pro', category: 'Development', description: 'Everything in Free plus 2GB of Codespaces storage.', rating: 4.9, pricing: '₹330/mo', defaultCost: 330, featured: false, tags: ['Code', 'Collaboration', 'Dev Tools'] },
+        { name: 'Notion', category: 'Productivity', description: 'The all-in-one workspace for your notes, tasks, and wikis.', rating: 4.8, pricing: 'Free for personal', defaultCost: 660, featured: true, tags: ['Notes', 'Projects', 'Docs'] },
+        { name: 'ChatGPT Plus', category: 'Productivity', description: 'Get early access to new features and faster response times.', rating: 4.9, pricing: '₹1660/mo', defaultCost: 1660, featured: false, tags: ['AI', 'Assistant', 'Tech'] },
+        { name: 'Figma Pro', category: 'Design', description: 'The leading design tool for teams to build products together.', rating: 4.9, pricing: '₹990/editor', defaultCost: 990, featured: false, tags: ['UI/UX', 'Collaborative', 'Design'] },
+        { name: 'Canva Pro', category: 'Design', description: 'Design anything. Publish anywhere. Professional templates.', rating: 4.7, pricing: '₹1070/mo', defaultCost: 1070, featured: false, tags: ['Design', 'Creative', 'Social Media'] },
+        { name: 'Amazon Prime', category: 'Streaming', description: 'Streaming, free shipping, and exclusive shopping deals.', rating: 4.6, pricing: '₹299/mo', defaultCost: 299, featured: false, tags: ['Shipping', 'Movies', 'Shopping'] }
+      ];
+
+      plans = category && category !== 'all' 
+        ? staticPlans.filter(p => p.category === category)
+        : staticPlans;
+    }
+
     const featured = plans.filter((p) => p.featured);
 
     res.render('user/recommendations', {

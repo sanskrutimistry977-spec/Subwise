@@ -16,18 +16,21 @@
     <h3><i class="fas fa-bolt"></i> Quick Select Popular Services</h3>
     <div class="service-buttons">
       <% [
-        { name: 'Netflix', cat: 'Streaming', cost: 649 },
+        { name: 'Netflix', cat: 'Entertainment', cost: 649 },
         { name: 'Spotify', cat: 'Music', cost: 119 },
-        { name: 'YouTube Premium', cat: 'Streaming', cost: 189 },
-        { name: 'Amazon Prime', cat: 'Streaming', cost: 299 },
-        { name: 'Disney+ Hotstar', cat: 'Streaming', cost: 299 },
+        { name: 'YouTube Premium', cat: 'Entertainment', cost: 189 },
+        { name: 'Amazon Prime', cat: 'Entertainment', cost: 299 },
+        { name: 'Disney+ Hotstar', cat: 'Entertainment', cost: 299 },
+        { name: 'Jio', cat: 'Telecom', cost: 349 },
+        { name: 'Airtel', cat: 'Telecom', cost: 349 },
         { name: 'Notion', cat: 'Productivity', cost: 660 },
-        { name: 'Figma', cat: 'Design', cost: 990 },
-        { name: 'GitHub Pro', cat: 'Development', cost: 330 },
-        { name: 'Canva Pro', cat: 'Design', cost: 1070 },
         { name: 'ChatGPT Plus', cat: 'Productivity', cost: 1660 },
+        { name: 'Figma Pro', cat: 'Design', cost: 990 },
+        { name: 'GitHub Pro', cat: 'Software Dev', cost: 330 },
+        { name: 'Canva Pro', cat: 'Design', cost: 1070 },
         { name: 'Adobe CC', cat: 'Design', cost: 1675 },
-        { name: 'LinkedIn Premium', cat: 'Productivity', cost: 2500 }
+        { name: 'Google One', cat: 'Cloud Storage', cost: 130 },
+        { name: 'Gym Membership', cat: 'Health & Fitness', cost: 1500 },
       ].forEach(s => { %>
       <button type="button" class="service-btn" 
               data-name="<%= s.name %>" 
@@ -81,7 +84,7 @@
         </div>
 
         <div class="form-group">
-          <label for="cost">Cost (₹) <span class="required">*</span></label>
+          <label for="cost">Cost (<%= getCurrencySymbol(user.currency) %>) <span class="required">*</span></label>
           <input type="number" name="cost" id="cost"
                  value="<%= isEdit ? subscription.cost : '' %>"
                  placeholder="0.00" step="0.01" min="0" required>
@@ -159,16 +162,20 @@
     // Match server-side algorithm (services/healthScore.js)
     const monthlyUses = (usage / 100) * 30;
     const actualUses = Math.max(1, monthlyUses);
-    const costPerUse = cost / actualUses;
+    // Normalize cost to INR for health score thresholds (basic approximation)
+    const currency = '<%= user.currency %>';
+    const rates = { 'USD': 83, 'EUR': 90, 'GBP': 105, 'INR': 1 };
+    const normalizedCost = cost * (rates[currency] || 1);
+    const costPerUse = normalizedCost / actualUses;
 
     let score = 0;
     // Usage frequency contributes 50%
     score += usage * 0.5;
     // Cost-per-use value contributes 50%
-    if (costPerUse <= 20)       score += 50;  // ₹20/use = excellent
-    else if (costPerUse <= 50)  score += 40;  // ₹50/use = good
-    else if (costPerUse <= 100) score += 25;  // ₹100/use = fair
-    else                        score += 10;  // >₹100/use = poor
+    if (costPerUse <= 20)       score += 50;  // Good value
+    else if (costPerUse <= 50)  score += 40;  
+    else if (costPerUse <= 100) score += 25;  
+    else                        score += 10;  
 
     score = Math.max(20, Math.min(100, Math.round(score)));
 

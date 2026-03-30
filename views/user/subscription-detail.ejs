@@ -23,7 +23,7 @@
     </div>
     <div class="detail-hero-right">
       <div class="detail-cost">
-        <span class="cost-amount">₹<%= subscription.cost %></span>
+        <span class="cost-amount"><%= formatCurrency(subscription.cost, user.currency) %></span>
         <span class="cost-cycle">/ <%= subscription.billingCycle %></span>
       </div>
       <div class="detail-actions">
@@ -57,17 +57,17 @@
       </div>
     </div>
     <div class="detail-stat">
-      <i class="fas fa-rupee-sign"></i>
+      <i class="fas <%= getCurrencyIcon(user.currency) %>"></i>
       <div>
         <p>Monthly Cost</p>
-        <h4>₹<%= monthlyCost %></h4>
+        <h4><%= formatCurrency(monthlyCost, user.currency) %></h4>
       </div>
     </div>
     <div class="detail-stat">
-      <i class="fas fa-rupee-sign"></i>
+      <i class="fas <%= getCurrencyIcon(user.currency) %>"></i>
       <div>
         <p>Yearly Cost</p>
-        <h4>₹<%= yearlyCost %></h4>
+        <h4><%= formatCurrency(yearlyCost, user.currency) %></h4>
       </div>
     </div>
     <div class="detail-stat">
@@ -128,7 +128,7 @@
         <p class="renewal-date">
           Renews on <strong><%= new Date(subscription.nextBillingDate).toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' }) %></strong>
         </p>
-        <p class="renewal-amount">Amount: <strong>₹<%= subscription.cost %></strong></p>
+        <p class="renewal-amount">Amount: <strong><%= formatCurrency(subscription.cost, user.currency) %></strong></p>
 
         <!-- Status controls -->
         <div class="status-controls">

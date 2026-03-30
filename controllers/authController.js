@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const User = require('../models/User');
-const { sendWelcomeEmail } = require('../services/emailService');
+const { sendWelcomeEmail, sendPasswordResetEmail } = require('../services/emailService');
 const { ROLES } = require('../config/constants');
 
 /**
@@ -229,6 +230,99 @@ const changePassword = async (req, res, next) => {
   }
 };
 
+// ─── FORGOT PASSWORD ────────────────────────────────────────────────────────
+const getForgotPasswordPage = (req, res) => {
+  res.render('auth/forgot-password', {
+    title: 'Forgot Password',
+    layout: 'layouts/auth',
+  });
+};
+
+const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email: email.toLowerCase() });
+
+    if (!user) {
+      req.flash('error', 'No account found with that email.');
+      return res.redirect('/forgot-password');
+    }
+
+    // Generate token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+
+    // Save to user
+    user.passwordResetToken = hashedToken;
+    user.passwordResetExpires = Date.now() + 3600000; // 1 hour
+    await user.save({ validateBeforeSave: false });
+
+    // Send email
+    await sendPasswordResetEmail(user.email, { name: user.name, resetToken });
+
+    req.flash('success', '✓ Reset link sent! Please check your email.');
+    res.redirect('/forgot-password');
+  } catch (err) {
+    next(err);
+  }
+};
+
+const getResetPasswordPage = async (req, res) => {
+  try {
+    const hashedToken = crypto.createHash('sha256').update(req.params.token).digest('hex');
+    const user = await User.findOne({
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: Date.now() }
+    });
+
+    if (!user) {
+      req.flash('error', 'Reset link is invalid or has expired.');
+      return res.redirect('/forgot-password');
+    }
+
+    res.render('auth/reset-password', {
+      title: 'Reset Password',
+      layout: 'layouts/auth',
+      token: req.params.token
+    });
+  } catch (err) {
+    res.redirect('/forgot-password');
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const { password, confirmPassword } = req.body;
+
+    if (password !== confirmPassword) {
+      req.flash('error', 'Passwords do not match.');
+      return res.redirect(`/reset-password/${req.params.token}`);
+    }
+
+    const hashedToken = crypto.createHash('sha256').update(req.params.token).digest('hex');
+    const user = await User.findOne({
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: Date.now() }
+    }).select('+password');
+
+    if (!user) {
+      req.flash('error', 'Reset link is invalid or has expired.');
+      return res.redirect('/forgot-password');
+    }
+
+    // Set new password (pre-save hook will hash it)
+    user.password = password;
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    await user.save();
+
+    req.flash('success', '✓ Password reset! You can now log in.');
+    res.redirect('/login');
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   register,
   login,
@@ -237,5 +331,9 @@ module.exports = {
   apiLogin,
   getProfile,
   updateProfile,
-  changePassword
+  changePassword,
+  getForgotPasswordPage,
+  forgotPassword,
+  getResetPasswordPage,
+  resetPassword,
 };

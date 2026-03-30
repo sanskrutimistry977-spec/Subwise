@@ -36,9 +36,10 @@ const calculateMoneySaved = async (userId) => {
   const thirtyDaysAgo = new Date();
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
+  // Only count Cancelled as "saved" — Paused subs will resume and still cost money
   const cancelledSubs = await Subscription.find({
     userId,
-    status: { $in: ['Cancelled', 'Paused'] },
+    status: 'Cancelled',
     updatedAt: { $gte: thirtyDaysAgo }
   });
 
@@ -75,24 +76,48 @@ const checkBudgetAndAlert = async (userId) => {
     const projectedSpend = monthlySpent + upcomingCosts;
     const projectedPct = (projectedSpend / user.budgetLimit) * 100;
 
+    // Dedup: Check if budget notification was already created today
+    const { createIfNotExists } = require('./notificationService');
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
     // Alert at >= 80% (warn) or >= 100% (exceeded) on current spend
     if (pct >= 80) {
-      sendBudgetAlert(user.email, {
-        name: user.name,
-        spent: monthlySpent.toFixed(2),
-        limit: user.budgetLimit,
-        currency: user.currency || 'INR',
-      }).catch(() => {});
+      const title = pct >= 100
+        ? `🚨 Budget exceeded! You're at ${Math.round(pct)}%`
+        : `⚠️ You've used ${Math.round(pct)}% of your budget`;
+
+      const symbol = user.currency === 'USD' ? '$' : user.currency === 'EUR' ? '€' : user.currency === 'GBP' ? '£' : '₹';
+
+      // In-app notification (deduplicated per day)
+      await createIfNotExists({ userId, type: 'budget', title, message: `Spent ${symbol}${monthlySpent.toFixed(0)} of ${symbol}${user.budgetLimit} budget.` });
+
+      // Email — only if no budget email was sent today
+      const Notification = require('../models/Notification');
+      const alreadySent = await Notification.findOne({
+        userId, type: 'budget', emailSent: true, createdAt: { $gte: todayStart }
+      });
+      if (!alreadySent) {
+        const sent = await sendBudgetAlert(user.email, {
+          name: user.name, spent: monthlySpent.toFixed(2),
+          limit: user.budgetLimit, currency: user.currency || 'INR',
+        });
+        if (sent) {
+          await Notification.findOneAndUpdate(
+            { userId, type: 'budget', createdAt: { $gte: todayStart } },
+            { emailSent: true }
+          );
+        }
+      }
     } 
     // Or alert if projected spend crosses 100%
     else if (projectedPct >= 100) {
-      sendBudgetAlert(user.email, {
-        name: user.name,
-        spent: projectedSpend.toFixed(2),
-        limit: user.budgetLimit,
-        currency: user.currency || 'INR',
-        isProjected: true
-      }).catch(() => {});
+      const symbol = user.currency === 'USD' ? '$' : user.currency === 'EUR' ? '€' : user.currency === 'GBP' ? '£' : '₹';
+      await createIfNotExists({
+        userId, type: 'budget',
+        title: `📊 Projected to exceed budget this week`,
+        message: `Current spend ${symbol}${monthlySpent.toFixed(0)} + upcoming renewals = ${symbol}${projectedSpend.toFixed(0)}, over your ${symbol}${user.budgetLimit} budget.`,
+      });
     }
   } catch (err) {
     console.error('[BUDGET CHECK ERROR]', err.message);
@@ -103,7 +128,10 @@ const checkBudgetAndAlert = async (userId) => {
  * Create a subscription for a user
  */
 const createSubscription = async (userId, data) => {
-  const healthScore = calculateHealthScore(data.usageFrequency, data.cost);
+  const user = await User.findById(userId);
+  const currency = user ? user.currency : 'INR';
+  
+  const healthScore = calculateHealthScore(data.usageFrequency, data.cost, currency);
   const nextBillingDate = getNextBillingDate(data.startDate, data.billingCycle);
 
   const subscription = await Subscription.create({
@@ -145,7 +173,9 @@ const updateSubscription = async (subscriptionId, userId, data) => {
     ? getNextBillingDate(data.startDate, data.billingCycle)
     : existingSub.nextBillingDate;
 
-  const healthScore = calculateHealthScore(data.usageFrequency, data.cost);
+  const user = await User.findById(userId);
+  const currency = user ? user.currency : 'INR';
+  const healthScore = calculateHealthScore(data.usageFrequency, data.cost, currency);
 
   const updated = await Subscription.findOneAndUpdate(
     { _id: subscriptionId, userId },
@@ -226,7 +256,10 @@ const logUsage = async (subscriptionId, userId, note = null) => {
   if (lastLog !== today) {
     // Only boost once per day
     subscription.usageFrequency = Math.min(100, (subscription.usageFrequency || 50) + 5);
-    subscription.healthScore    = calculateHealthScore(subscription.usageFrequency, subscription.cost);
+    
+    const user = await User.findById(userId);
+    const currency = user ? user.currency : 'INR';
+    subscription.healthScore = calculateHealthScore(subscription.usageFrequency, subscription.cost, currency);
   }
 
   await subscription.save();

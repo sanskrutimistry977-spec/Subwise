@@ -37,7 +37,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Monthly Budget Limit (₹)</label>
+          <label>Monthly Budget Limit (<%= getCurrencySymbol(pageUser.currency) %>)</label>
           <input type="number" name="budgetLimit" value="<%= pageUser.budgetLimit || '' %>" placeholder="0 = no limit" min="0">
         </div>
       </div>

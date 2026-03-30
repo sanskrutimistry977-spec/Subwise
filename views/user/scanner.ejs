@@ -83,7 +83,7 @@
           <% if (scan.extracted && scan.extracted.serviceName) { %>
             <strong><%= scan.extracted.serviceName %></strong>
             <% if (scan.extracted.cost) { %>
-              &nbsp;&middot;&nbsp;₹<%= scan.extracted.cost %>
+              &nbsp;&middot;&nbsp;<%= formatCurrency(scan.extracted.cost, user.currency) %>
               <span class="scan-row__cycle">/ <%= scan.extracted.billingCycle || '—' %></span>
             <% } %>
           <% } else { %>
